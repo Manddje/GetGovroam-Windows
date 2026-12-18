@@ -4,6 +4,8 @@ using EduRoam.Connect.Eap;
 using EduRoam.Connect.Exceptions;
 using EduRoam.Connect.Identity;
 
+using Microsoft.Extensions.Logging;
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -21,7 +23,13 @@ namespace EduRoam.Connect
 {
     internal class OAuthHandler
     {
+        /// <summary>
+        /// How long the user gets to log in, in the webbrowser
+        /// </summary>
+        private static readonly TimeSpan AuthorizationTimeout = TimeSpan.FromMinutes(15);
+
         private readonly IdentityProviderProfile profile;
+        private readonly Uri authorizationEndpoint;
         private OAuth oauth;
 
         internal OAuthHandler(IdentityProviderProfile profile)
@@ -40,191 +48,177 @@ namespace EduRoam.Connect
                 || authorizationEndpoint.Scheme != Uri.UriSchemeHttps)
             {
                 throw new EduroamAppUserException("insecure authorization endpoint " + profile.AuthorizationEndpoint,
-                    userFacingMessage: "Refusing to use an address that is not secured with https");
+                    userFacingMessage: string.Format(SharedResources.ErrorInsecureAddress, profile.AuthorizationEndpoint));
             }
 
             this.profile = profile;
+            this.authorizationEndpoint = authorizationEndpoint;
             this.oauth = new OAuth(authorizationEndpoint);
         }
 
+        /// <summary>
+        /// The result, null when the user did not complete the authorization
+        /// </summary>
         public EapConfig? EapConfig { get; private set; }
 
         /// <summary>
-        /// Cancellation thread (Optional)
+        /// Signal this to stop waiting for the user (Optional)
         /// </summary>
         public ManualResetEvent? CancelThread { get; set; }
 
         /// <summary>
-        /// Creates cancellation token, used when cancelling BeginGetContext method. (Optional)
-        /// </summary>
-        private CancellationTokenSource? CancelTokenSource { get; set; }
-
-        /// <summary>
-        /// Main thread (Optional)
+        /// Is signalled when the authorization has ended, successful or not (Optional)
         /// </summary>
         public ManualResetEvent? MainThread { get; set; }
 
+        /// <summary>
+        /// Opens the webbrowser for the user to log in, waits for the browser to be redirected
+        /// back to this application and downloads the EAP configuration.
+        /// </summary>
+        /// <exception cref="EduroamAppUserException">The authorization was rejected or cannot be started</exception>
+        /// <exception cref="ApiUnreachableException">The server cannot be reached</exception>
+        /// <exception cref="ApiParsingException">The server gave an answer that is not understood</exception>
         public async Task Handle()
         {
-            // starts HTTP listener in new thread so UI stays responsive
-            var listenerThread = new Thread(this.NonblockingListener)
-            {
-                IsBackground = true
-            };
-            listenerThread.Start();
+            this.EapConfig = null;
 
-            // wait until oauth done and continue process
-            await Task.Run(listenerThread.Join);
-        }
-
-        /// <summary>
-		/// Listens for incoming HTTP requests.
-		/// </summary>
-		private void NonblockingListener()
-        {
-            var attempts = 0;
-            var isSuccesfull = false;
-
-            do
-            {
-                attempts++;
-
-                try
-                {
-                    // creates a listener
-                    using var listener = new HttpListener();
-                    // add prefix to listener
-                    listener.Prefixes.Add(this.oauth.RedirectUri.ToString());
-                    // starts listener
-                    listener.Start();
-
-                    // creates BeginGetContext task for retrieving HTTP request
-                    var result = listener.BeginGetContext(this.ListenerCallback, listener);
-
-                    // opens authentication URI in default browser
-                    var startInfo = new ProcessStartInfo()
+            using var cancellation = new CancellationTokenSource(AuthorizationTimeout);
+            var cancelRegistration = this.CancelThread == null
+                ? null
+                : ThreadPool.RegisterWaitForSingleObject(
+                    this.CancelThread,
+                    (_, _) =>
                     {
-                        FileName = this.oauth.CreateAuthUri().ToString(),
-                        LoadUserProfile = true,
-                        UseShellExecute = true,
-                    };
+                        try { cancellation.Cancel(); }
+                        catch (ObjectDisposedException) { }
+                    },
+                    state: null,
+                    millisecondsTimeOutInterval: Timeout.Infinite,
+                    executeOnlyOnce: true);
 
-                    using var process = Process.Start(startInfo);
-
-                    var processThread = new ManualResetEvent(false);
-
-                    var context = listener.GetContext();
-                    var request = context.Request;
-
-                    // creates WaitHandle array with two or three tasks: BeginGetContext, Process thread and optionally cancel thread
-                    var handles = new List<WaitHandle>() { result.AsyncWaitHandle, processThread };
-                    if (this.CancelThread != null)
-                    {
-                        handles.Add(this.CancelThread);
-                    }
-                    // waits for any task in the handles list to complete, gets array index of the first one to complete
-                    var handleResult = WaitHandle.WaitAny(handles.ToArray());
-
-                    // if BeginGetContext completes first
-                    if (handleResult == 0)
-                    {
-                        // freezes main thread so ListenerCallback function can finish
-                        this.MainThread?.WaitOne();
-                    }
-
-                    // closes HTTP listener
-                    listener.Close();
-
-                    isSuccesfull = true;
-                }
-                catch (HttpListenerException)
-                {
-                    isSuccesfull = false;
-#if DEBUG
-                    Debugger.Break();
-#endif
-                    // creating a new OAuth object will change the oauth's redirect uri,
-                    //  which hopefully will prevent a HttpListenerException on a new attempt 
-                    this.oauth = new OAuth(new Uri(this.profile.AuthorizationEndpoint));
-                }
-
-            } while (!isSuccesfull && attempts < 4);
-
-            if (!isSuccesfull)
-            {
-                Debug.WriteLine($"Could not open browser window");
-            }
-        }
-
-        /// <summary>
-        /// Callback function for incoming HTTP requests.
-        /// </summary>
-        /// <param name="result">Result of BeginGetContext task.</param>
-        private async void ListenerCallback(IAsyncResult result)
-        {
-            // This is an async void callback on a thread pool thread:
-            // any exception that escapes it terminates the whole application.
-            // So everything is caught here, and a failure results in no EapConfig.
             try
             {
-                // cancels and returns if cancellation is requested
-                if (this.CancelTokenSource != null && this.CancelTokenSource.Token.IsCancellationRequested)
+                using var listener = this.StartListener()
+                    ?? throw new EduroamAppUserException("oauth listener",
+                        userFacingMessage: SharedResources.ErrorAuthorizationNotStarted);
+
+                // opens authentication URI in default browser
+                using (Process.Start(new ProcessStartInfo()
                 {
-                    return;
-                }
+                    FileName = this.oauth.CreateAuthUri().ToString(),
+                    UseShellExecute = true,
+                })) { }
 
-                // sets the callback listener equals to the http listener
-                var callbackListener = (HttpListener?)result.AsyncState;
-
-                if (callbackListener == null || !callbackListener.IsListening)
-                {
-                    return;
-                }
-
-                // calls EndGetContext to complete the asynchronous operation
-                var context = callbackListener.EndGetContext(result);
-
-                // gets the URL of the target web site
-                var responseUrl = context.Request.Url;
-
-                // Parse the result; the authorization was rejected or the request is not
-                // a valid answer to our authorization request if this throws
-                string? authorizationCode = null;
-                string? codeVerifier = null;
-                try
-                {
-                    (authorizationCode, codeVerifier) = this.oauth.ParseAndExtractAuthorizationCode(responseUrl);
-                }
-                catch (EduroamAppUserException e)
-                {
-                    Debug.Print(e.ToString());
-                    authorizationCode = null;
-                }
-
-                this.WriteBrowserResponse(context, accepted: authorizationCode != null);
-
+                var (authorizationCode, codeVerifier) = await this.WaitForAuthorizationAsync(listener, cancellation.Token).ConfigureAwait(false);
                 if (authorizationCode == null || codeVerifier == null)
                 {
-                    this.EapConfig = null;
+                    // cancelled or timed out
                     return;
                 }
 
-                // download the eap config
-                var success = await LetsWifi.Instance.AuthorizeAccess(this.profile, authorizationCode, codeVerifier, this.oauth.RedirectUri);
+                var success = await LetsWifi.Instance.AuthorizeAccess(this.profile, authorizationCode, codeVerifier, this.oauth.RedirectUri).ConfigureAwait(false);
 
-                this.EapConfig = success ? await LetsWifi.Instance.RequestAndDownloadEapConfig() : null;
+                this.EapConfig = success ? await LetsWifi.Instance.RequestAndDownloadEapConfig().ConfigureAwait(false) : null;
             }
-            catch (Exception e)
+            catch (System.ComponentModel.Win32Exception e)
             {
-                // Includes ApiUnreachableException, ApiParsingException, EduroamAppUserException
-                // and errors from a listener that was closed in the meantime
-                Debug.Print(e.ToString());
-                this.EapConfig = null;
+                throw new EduroamAppUserException("oauth browser: " + e.Message,
+                    userFacingMessage: SharedResources.ErrorAuthorizationNotStarted);
             }
             finally
             {
-                // resumes main thread
+                cancelRegistration?.Unregister(null);
                 this.MainThread?.Set();
+            }
+        }
+
+        /// <summary>
+        /// Starts listening on a free port on the loopback interface.
+        /// IPv6 is preferred, IPv4 is used when IPv6 is not available on this computer.
+        /// </summary>
+        /// <returns>A started listener, or null when no listener can be started</returns>
+        private HttpListener? StartListener()
+        {
+            foreach (var host in new[] { "[::1]", "[::1]", "[::1]", "127.0.0.1", "127.0.0.1", "127.0.0.1" })
+            {
+                // a new OAuth object has a new redirect uri, with another port
+                this.oauth = new OAuth(this.authorizationEndpoint, host);
+
+                var listener = new HttpListener();
+                try
+                {
+                    listener.Prefixes.Add(this.oauth.RedirectUri.ToString());
+                    listener.Start();
+                    return listener;
+                }
+                catch (HttpListenerException e)
+                {
+                    ConnectLog.Logger.LogWarning("Cannot listen on {RedirectUri}: {Message}", this.oauth.RedirectUri, e.Message);
+                    listener.Close();
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Waits until the webbrowser is redirected to us with the answer to our authorization request.
+        /// Any other request is answered and ignored: webbrowsers ask for a favicon,
+        /// and other software on this computer can reach the listener as well.
+        /// </summary>
+        /// <returns>The authorization code and code verifier, or nulls when cancelled</returns>
+        /// <exception cref="EduroamAppUserException">The authorization was rejected</exception>
+        private async Task<(string?, string?)> WaitForAuthorizationAsync(HttpListener listener, CancellationToken cancellationToken)
+        {
+            var cancelled = new TaskCompletionSource<bool>();
+            using var registration = cancellationToken.Register(() => cancelled.TrySetResult(true));
+
+            while (true)
+            {
+                var contextTask = listener.GetContextAsync();
+                if (await Task.WhenAny(contextTask, cancelled.Task).ConfigureAwait(false) != contextTask)
+                {
+                    // The listener is closed by our caller, which makes this task fail; nobody waits for it anymore
+                    _ = contextTask.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                    return (null, null);
+                }
+
+                var context = await contextTask.ConfigureAwait(false);
+                var responseUrl = context.Request.Url;
+
+                if (responseUrl == null
+                    || responseUrl.AbsolutePath != "/"
+                    || string.IsNullOrEmpty(responseUrl.Query)
+                    || !this.oauth.IsAnswerToAuthorizationRequest(responseUrl))
+                {
+                    WriteNotFound(context);
+                    continue;
+                }
+
+                try
+                {
+                    var result = this.oauth.ParseAndExtractAuthorizationCode(responseUrl);
+                    this.WriteBrowserResponse(context, accepted: true);
+                    return result;
+                }
+                catch (EduroamAppUserException)
+                {
+                    this.WriteBrowserResponse(context, accepted: false);
+                    throw;
+                }
+            }
+        }
+
+        private static void WriteNotFound(HttpListenerContext context)
+        {
+            try
+            {
+                context.Response.StatusCode = (int)HttpStatusCode.NotFound;
+                context.Response.Close();
+            }
+            catch (Exception e)
+            {
+                Debug.Print("{0} occurred replying 404 to the webbrowser", e.GetType());
             }
         }
 

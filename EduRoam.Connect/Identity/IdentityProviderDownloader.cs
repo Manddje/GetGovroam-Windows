@@ -4,6 +4,8 @@ using EduRoam.Connect.Eap;
 using EduRoam.Connect.Exceptions;
 using EduRoam.Localization;
 
+using Microsoft.Extensions.Logging;
+
 using Newtonsoft.Json;
 
 using System;
@@ -177,7 +179,7 @@ namespace EduRoam.Connect.Identity
             }
             catch (Exception exc)
             {
-                Debug.WriteLine(exc);
+                ConnectLog.Logger.LogError(exc, "Unable to load the list of organisations");
             }
         }
 
@@ -486,7 +488,7 @@ namespace EduRoam.Connect.Identity
             if (url == null || !url.IsAbsoluteUri || url.Scheme != Uri.UriSchemeHttps)
             {
                 throw new EduroamAppUserException("insecure url " + url,
-                    userFacingMessage: "Refusing to use an address that is not secured with https");
+                    userFacingMessage: string.Format(Resources.ErrorInsecureAddress, url?.IsAbsoluteUri == true ? url.GetLeftPart(UriPartial.Authority) : url?.ToString()));
             }
         }
 

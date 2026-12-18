@@ -5,6 +5,8 @@ using EduRoam.Connect.Install;
 using EduRoam.Connect.Store;
 using EduRoam.Localization;
 
+using Microsoft.Extensions.Logging;
+
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -236,18 +238,18 @@ namespace EduRoam.Connect
             }
             catch (ApiException e)
             {
-                Debug.Print(e.ToString());
+                ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
                 return false;
             }
             catch (HttpRequestException e)
             {
-                Debug.Print(e.ToString());
+                ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
                 return false;
             }
             catch (EduroamAppUserException e)
             {
                 // The stored token endpoint is refused (not https), the user must reconnect
-                Debug.Print(e.ToString());
+                ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
                 return false;
             }
         }
@@ -314,12 +316,12 @@ namespace EduRoam.Connect
                 {
                     // Must never happen, because if the discovery is reached,
                     // it must be parseable. If it happens anyway, SCREAM!
-                    Debug.Print(e.ToString());
+                    ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
                     throw;
                 }
                 catch (ApiUnreachableException e)
                 {
-                    Debug.Print(e.ToString());
+                    ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
                     return RefreshResponse.Failed;
                 }
             }
@@ -379,8 +381,9 @@ namespace EduRoam.Connect
 
             // should never fail, since we abort if CA installations are needed
             try { installer.InstallCertificates(); }
-            catch (Exception)
+            catch (Exception e)
             {
+                ConnectLog.Logger.LogError(e, "Installing the refreshed certificates failed");
                 return RefreshResponse.Failed;
             }
 
@@ -391,7 +394,7 @@ namespace EduRoam.Connect
             }
             catch (Exception e)
             {
-                Debug.Print(e.ToString());
+                ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
                 return RefreshResponse.Failed;
             }
 

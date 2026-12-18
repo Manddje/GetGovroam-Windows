@@ -1,4 +1,9 @@
-﻿using EduRoam.Connect.Identity;
+﻿using EduRoam.Connect.Eap;
+using EduRoam.Connect.Exceptions;
+using EduRoam.Connect.Identity;
+
+using Microsoft.Extensions.Logging;
+
 using EduRoam.Connect.Tasks;
 
 using System;
@@ -21,9 +26,28 @@ namespace App.Library.ViewModels
             Task.Run(
                 async () =>
                 {
-                    var eapConfiguration = new EapConfigTask(new System.Threading.ManualResetEvent(false), new System.Threading.ManualResetEvent(false));
-
-                    var eapConfig = await eapConfiguration.GetEapConfigAsync(this.profile);
+                    EapConfig? eapConfig = null;
+                    string? failure = null;
+                    try
+                    {
+                        var eapConfiguration = new EapConfigTask(new System.Threading.ManualResetEvent(false), new System.Threading.ManualResetEvent(false));
+                        eapConfig = await eapConfiguration.GetEapConfigAsync(this.profile);
+                    }
+                    catch (EduroamAppUserException e)
+                    {
+                        this.Owner.Logger.LogError(e, "Authorization failed");
+                        failure = e.UserFacingMessage;
+                    }
+                    catch (ApiUnreachableException e)
+                    {
+                        this.Owner.Logger.LogError(e, "Authorization failed");
+                        failure = SharedResources.ErrorNoInternet;
+                    }
+                    catch (Exception e)
+                    {
+                        this.Owner.Logger.LogError(e, "Authorization failed");
+                        failure = SharedResources.ErrorApi;
+                    }
 
                     // Forces the window to be focussed again after returning from OAuth flow
                     Application.Current.Dispatcher.Invoke(() =>
@@ -36,8 +60,21 @@ namespace App.Library.ViewModels
                     if (eapConfig != null)
                     {
                         this.Owner.SetActiveContent(new CertificateViewModel(this.Owner, eapConfig));
-
-                        return;
+                    }
+                    else if (failure != null)
+                    {
+                        // Tell why, then return to the page before this one (this page is one step back from the message)
+                        this.Owner.SetActiveContent(new ConfirmViewModel(this.Owner, failure, () =>
+                        {
+                            this.Owner.SetPreviousActiveContent();
+                            this.Owner.SetPreviousActiveContent();
+                        }));
+                    }
+                    else
+                    {
+                        // The user did not finish the authorization in time, do not keep waiting forever
+                        this.Owner.Logger.LogWarning("Authorization was not completed");
+                        this.Owner.SetPreviousActiveContent();
                     }
                 });
         }

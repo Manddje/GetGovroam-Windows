@@ -1739,5 +1739,41 @@ namespace EduRoam.Localization {
                 return ResourceManager.GetString("Yes", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The update could not be installed. Download the latest version of {0} from the website.
+        /// </summary>
+        public static string ErrorUpdateFailed {
+            get {
+                return ResourceManager.GetString("ErrorUpdateFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The address {0} is refused, because it is not secured with https.
+        /// </summary>
+        public static string ErrorInsecureAddress {
+            get {
+                return ResourceManager.GetString("ErrorInsecureAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The web browser could not be opened for authorisation.
+        /// </summary>
+        public static string ErrorAuthorizationNotStarted {
+            get {
+                return ResourceManager.GetString("ErrorAuthorizationNotStarted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove the Wi-Fi profile, certificates and scheduled tasks of the current user, without removing the application. Add /force to remove the root certificate as well, Windows will ask for confirmation.
+        /// </summary>
+        public static string AppCommandLineHelpFlagsCleanup {
+            get {
+                return ResourceManager.GetString("AppCommandLineHelpFlagsCleanup", resourceCulture);
+            }
+        }
     }
 }

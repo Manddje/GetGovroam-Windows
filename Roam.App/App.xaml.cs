@@ -23,6 +23,9 @@ namespace Roam.App
             LanguageResources.Culture = System.Globalization.CultureInfo.CurrentUICulture;
             Brand.Apply();
 
+            // Before anything else, so the background actions (like the scheduled refresh) are logged as well
+            this.serviceProvider = ServicesConfiguration.ConfigureServices();
+
             if (await CommandLineArgumentsHandler.PreGuiCommandLineArgs(e.Args))
             {
                 this.Shutdown(1);
@@ -38,8 +41,6 @@ namespace Roam.App
                 return;
             }
             #endregion
-
-            this.serviceProvider = ServicesConfiguration.ConfigureServices();
 
             var mainWindow = this.serviceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();

@@ -698,4 +698,16 @@ return to the app.</value>
   <data name="ConnectTryingToConnectIn" xml:space="preserve">
     <value>Trying to connect in {0} seconds.</value>
   </data>
+  <data name="ErrorUpdateFailed" xml:space="preserve">
+    <value>The update could not be installed. Download the latest version of {0} from the website</value>
+  </data>
+  <data name="ErrorInsecureAddress" xml:space="preserve">
+    <value>The address {0} is refused, because it is not secured with https</value>
+  </data>
+  <data name="ErrorAuthorizationNotStarted" xml:space="preserve">
+    <value>The web browser could not be opened for authorisation</value>
+  </data>
+  <data name="AppCommandLineHelpFlagsCleanup" xml:space="preserve">
+    <value>Remove the Wi-Fi profile, certificates and scheduled tasks of the current user, without removing the application. Add /force to remove the root certificate as well, Windows will ask for confirmation</value>
+  </data>
 </root>

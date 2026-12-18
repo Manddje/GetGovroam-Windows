@@ -112,7 +112,7 @@ namespace App.Library.Install
 
         public string UserUninstallCommand
         {
-            get => this.UserInstallExePath + " /uninstall /verbose";
+            get => "\"" + this.UserInstallExePath + "\" /uninstall /verbose";
         }
 
         public string UserStartMenuLnkPath

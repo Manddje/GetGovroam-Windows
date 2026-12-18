@@ -25,7 +25,7 @@ namespace App.Library.ViewModels
 
         protected override Task NavigateNextAsync()
         {
-            Process.Start(new ProcessStartInfo(this.redirectUri.ToString()));
+            Process.Start(new ProcessStartInfo(this.redirectUri.ToString()) { UseShellExecute = true });
             Application.Current.Shutdown(1);
             return Task.CompletedTask;
         }

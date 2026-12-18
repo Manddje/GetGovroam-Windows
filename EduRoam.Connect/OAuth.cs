@@ -1,4 +1,4 @@
-using App.Settings;
+﻿using App.Settings;
 
 using EduRoam.Connect.Exceptions;
 
@@ -35,13 +35,34 @@ namespace EduRoam.Connect
         /// <param name="authEndpoint">Authorization Endpoint.</param>
         /// <param name="tokenEndpoint">Token Endpoint.</param>
         /// <param name="generatorEndpoint"> Generator endpoint for eap-config (resource endpoint).</param>
-        internal OAuth(Uri authEndpoint)
+        internal OAuth(Uri authEndpoint, string loopbackHost = "[::1]")
         {
             this.authEndpoint = authEndpoint;
 
-            var rng = new Random();
-            var randomPort = rng.Next(49152, 65535);
-            this.RedirectUri = new Uri($"http://[::1]:{randomPort}/");
+            int randomPort;
+            lock (PortGenerator)
+            {
+                randomPort = PortGenerator.Next(49152, 65535);
+            }
+            this.RedirectUri = new Uri($"http://{loopbackHost}:{randomPort}/");
+        }
+
+        // One generator for all instances: generators that are created
+        // shortly after each other produce the same port numbers
+        private static readonly Random PortGenerator = new Random();
+
+        /// <summary>
+        /// Whether a request to the redirect uri is the answer to the authorization request of this instance.
+        /// A request with the state of another request is not: it must be ignored, not handled as a rejection.
+        /// </summary>
+        public bool IsAnswerToAuthorizationRequest(Uri responseUrl)
+        {
+            var queryParams = HttpUtility.ParseQueryString(responseUrl.Query);
+            var state = queryParams.Get("state");
+
+            return state == null
+                ? queryParams.Get("error") != null // a server may omit the state when it reports an error
+                : this.state != null && state == this.state;
         }
 
         /// <summary>
@@ -93,7 +114,7 @@ namespace EduRoam.Connect
             if (queryParams.Get("error") == "access_denied")
             {
                 throw new EduroamAppUserException("oauth access denied",
-                    userFacingMessage: "Authorization rejected. Please try again.");
+                    userFacingMessage: EduRoam.Localization.Resources.OAuthResponseRejectedTitle);
             }
 
             // get and check state from response url and compares it to original state

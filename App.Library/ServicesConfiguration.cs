@@ -1,4 +1,5 @@
-﻿using App.Library.ViewModels;
+﻿using App.Library.Utility;
+using App.Library.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 using NLog;
@@ -17,14 +18,17 @@ namespace App.Library
             services.AddSingleton<MainViewModel>();
             services.AddLogging(builder => builder.AddNLog(configuration));
 
-            return services.BuildServiceProvider();
+            var serviceProvider = services.BuildServiceProvider();
+            AppLog.Initialize(serviceProvider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());
+
+            return serviceProvider;
         }
         private static LoggingConfiguration getNLogConfiguration()
         {
             var config = new NLog.Config.LoggingConfiguration();
 
             // Targets where to log to: File and Console
-            var logfile = new NLog.Targets.FileTarget("logfile") { FileName = $"${{specialfolder:folder=LocalApplicationData}}/{Settings.Settings.ApplicationName}/{Settings.Settings.ApplicationName}-${{shortdate}}.log" };
+            var logfile = new NLog.Targets.FileTarget("logfile") { FileName = $"${{specialfolder:folder=LocalApplicationData}}/{Settings.Settings.ApplicationName}/{Settings.Settings.ApplicationName}-${{shortdate}}.log", MaxArchiveFiles = 14 };
 #if DEBUG
             var logconsole = new NLog.Targets.ConsoleTarget("logconsole");
 #endif
@@ -33,7 +37,7 @@ namespace App.Library
 #if DEBUG
             config.AddRule(LogLevel.Info, LogLevel.Fatal, logconsole);
 #endif
-            config.AddRule(LogLevel.Warn, LogLevel.Fatal, logfile);
+            config.AddRule(LogLevel.Info, LogLevel.Fatal, logfile);
 
             return config;
         }

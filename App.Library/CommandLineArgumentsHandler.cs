@@ -58,6 +58,7 @@ namespace App.Library
                 case "/certificate-notify":
                 case "/close":
                 case "/refresh":
+                case "/cleanup":
                 case "/help":
                     action = action == null ? args[i].ToLowerInvariant() : "/help";
                     break;
@@ -96,6 +97,7 @@ namespace App.Library
             {
                 case "/install": InstallTask.Install(verbose ?? false); return true;
                 case "/uninstall": UninstallTask.Uninstall(verbose ?? true); return true;
+                case "/cleanup": UninstallTask.CleanupUserData(removeRootCa: force); return true;
                 case "/refresh": return await RefreshCertificate(force, verbose ?? false);
                 case "/certificate-notify": CertificateToast(force || (verbose ?? false)); return true;
                 case "/close": return true;
@@ -118,7 +120,13 @@ namespace App.Library
         {
             var st = new StatusTask();
             var gst = st.GetStatus();
-            var diffDate = (gst.ExpirationDate - DateTime.Now).Value.Days;
+            if (gst.ExpirationDate == null)
+            {
+                // No certificate (anymore), so there is nothing to warn about
+                return;
+            }
+
+            var diffDate = (gst.ExpirationDate.Value - DateTime.Now).Days;
 
             if (verbose || diffDate <= Settings.Settings.DaysLeftForNotification)
             {
@@ -148,6 +156,8 @@ namespace App.Library
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsUninstall),
                         "      /refresh :",
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsRefresh),
+                        "      /cleanup :",
+                        HelpTextIndent(Resources.AppCommandLineHelpFlagsCleanup),
                     }),
                 caption: Settings.Settings.ApplicationName);
 

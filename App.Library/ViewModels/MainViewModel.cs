@@ -207,7 +207,15 @@ namespace App.Library.ViewModels
         {
             Task.Run(async () =>
             {
-                await UpdateChecker.DownloadUpdateAsync();
+                if (!await UpdateChecker.DownloadUpdateAsync())
+                {
+                    // The reason is in the log file; the user can still get the new version from the website
+                    Application.Current.Dispatcher.Invoke(() => MessageBox.Show(
+                        string.Format(EduRoam.Localization.Resources.ErrorUpdateFailed, Settings.Settings.ApplicationName),
+                        caption: Settings.Settings.ApplicationName,
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning));
+                }
             });
         }
 
@@ -428,7 +436,18 @@ namespace App.Library.ViewModels
             }
             else if (!string.IsNullOrWhiteSpace(profile.Redirect))
             {
-                this.SetActiveContent(new RedirectViewModel(this, new Uri(profile.Redirect)));
+                // The address is opened in the webbrowser, anything but a web address could start a program
+                if (Uri.TryCreate(profile.Redirect, UriKind.Absolute, out var redirectUri) && redirectUri.Scheme == Uri.UriSchemeHttps)
+                {
+                    this.SetActiveContent(new RedirectViewModel(this, redirectUri));
+                }
+                else
+                {
+                    this.Logger.LogError("Profile {ProfileId} redirects to an address that is refused: {Redirect}", profileId, profile.Redirect);
+                    MessageBox.Show(
+                        string.Format(EduRoam.Localization.Resources.ErrorInsecureAddress, profile.Redirect),
+                        caption: Settings.Settings.ApplicationName);
+                }
             }
             else
             {
