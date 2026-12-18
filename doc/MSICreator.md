@@ -14,6 +14,12 @@ App.MsiCreator.exe create -t <installer.json> -e <executable> [-p <platform>] [-
 | `-a`, `--autostart` | Start the app at logon with `/autoconfigure`: it only shows itself when an organisation is set by policy and the user has no network configuration yet |
 | `-p`, `--platform` | `x64` (default), `arm64` or `x86`; must match the Windows the package is meant for |
 
+From the root of the repository, after building the solution, the script does the same and finds the WiX tools itself:
+
+```
+build\New-Installer.ps1 -App getgovroam -Exe Govroam.App\bin\x64\Release\net48\getgovroam.exe -Output artifacts [-AutoStart]
+```
+
 Example:
 
 ```

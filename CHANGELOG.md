@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `/cleanup` removes the Wi-Fi profile, certificates and scheduled task of the user
 * The apps and the CLI can also be built for .NET 10
 
+* Automated build (GitHub Actions) with unit tests, installers and optional signing
+* The version is set in one place, Directory.Build.props
+
 ### Changed
 * An update is only installed when it is downloaded over https and signed by the same publisher
 * Only https is accepted for profiles, tokens and login pages

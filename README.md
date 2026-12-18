@@ -70,6 +70,35 @@ dotnet publish Govroam.App -c Release -f net10.0-windows10.0.18362.0 -r win-x64 
 ```
 
 
+### Tests
+
+```
+dotnet test test/EduRoam.Connect.Tests
+```
+
+The tests of code that uses Windows itself are skipped on other systems.
+
+### Version
+
+The version of the applications is set in one place: `Directory.Build.props`.
+
+### Automated build
+
+Every push is built on Windows by GitHub Actions (`.github/workflows/build.yml`): the solution is built,
+the tests are run and the installers are created. The executables and installers are attached to the run
+as the artifact `windows-app`. Start the workflow manually with the option *autostart* for installers
+that start the app at logon.
+
+The build signs the executables and installers when these repository secrets are set:
+
+ * `SIGNING_CERTIFICATE`: the code signing certificate with its private key (`.pfx`), base64 encoded
+ * `SIGNING_CERTIFICATE_PASSWORD`: the password of the `.pfx`
+
+Without them the build is not signed. A certificate on a hardware token or in a cloud HSM cannot be
+exported to a `.pfx`; sign by hand as described below, or replace `build\Sign.ps1` by the tool of your signing service.
+The same scripts can be used on your own computer: `build\Sign.ps1` and `build\New-Installer.ps1`.
+
+
 ## Signing
 
 When you have a hardware token, you can sign the application

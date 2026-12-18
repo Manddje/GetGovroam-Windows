@@ -59,7 +59,7 @@ jobs:
             '{0,-20} {1,10:N0} bytes  version {2}  signature {3}' -f $_.Name, $_.Length, $_.VersionInfo.FileVersion, $signature.Status
           }
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: windows-app
