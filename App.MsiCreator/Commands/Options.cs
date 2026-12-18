@@ -17,6 +17,11 @@ namespace App.MsiCreator.Commands
             DefaultValueFactory = _ => "x64"
         };
 
+        public static Option<bool> GetAutoStartOption() => new("--autostart", "-a")
+        {
+            Description = "Start the application when a user logs on, with /autoconfigure: it only shows itself when an organisation is set by policy and the user has no network configuration yet"
+        };
+
         public static Option<FileInfo> GetExePath() => new("--exe", "-e")
         {
             Description = "Path to executable. For example: c:\\test\\geteduroam.exe",

@@ -105,6 +105,7 @@ These dependencies are managed with `NuGet`, native to Visual Studio. The except
 * System.Collections.Immutable (https://www.nuget.org/packages/System.Collections.Immutable/) ~ MIT LICENSE
 * System.CommandLine (https://github.com/dotnet/command-line-api) ~ MIT LICENSE
 * System.Runtime.InteropServices (https://dot.net/) ~ [LICENSE](https://dotnet.microsoft.com/en-us/dotnet_library_license.htm)
+* WebView2 (https://www.nuget.org/packages/Microsoft.Web.WebView2) ~ BSD-style LICENSE
 * TaskScheduler by David Hall (https://github.com/dahall/taskscheduler) ~ MIT LICENSE
  
 ## License

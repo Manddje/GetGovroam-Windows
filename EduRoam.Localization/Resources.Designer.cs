@@ -1775,5 +1775,14 @@ namespace EduRoam.Localization {
                 return ResourceManager.GetString("AppCommandLineHelpFlagsCleanup", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to /autoconfigure  Open the application when an organisation is set by the administrator and the network is not configured yet, otherwise do nothing.
+        /// </summary>
+        public static string AppCommandLineHelpFlagsAutoConfigure {
+            get {
+                return ResourceManager.GetString("AppCommandLineHelpFlagsAutoConfigure", resourceCulture);
+            }
+        }
     }
 }

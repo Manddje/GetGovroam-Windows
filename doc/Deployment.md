@@ -33,6 +33,7 @@ Settings are registry values. They are read from these keys, the first one that 
 | --- | --- | --- |
 | `InstitutionId` | String | Id of your organisation in the discovery. The user does not have to search for the organisation; the app goes straight to the profile or the login. |
 | `ProfileId` | String | Id of the profile to use. Only needed when the organisation has more than one profile; without it the user chooses. |
+| `EmbeddedLogin` | DWORD | `1` = show the login page in a window of the app instead of in the web browser, see [Single sign-on](#3-single-sign-on). |
 | `DisableAutoUpdate` | DWORD | `1` = never check for or install updates. On when set in any of the keys. Not needed for an installation in Program Files. |
 
 The ids are in the discovery file (`https://getgovroam.nl/v3/discovery.json` for getgovroam):
@@ -45,9 +46,28 @@ Example, to be run in system context:
 reg add HKLM\Software\Policies\getgovroam /v InstitutionId /t REG_SZ /d "<id of the organisation>" /f
 ```
 
-## 3. What the user does
+## 3. Single sign-on
 
-Every user starts the app once and logs in. The app then, for that user:
+With `EmbeddedLogin` the login page is shown in a window of the app (WebView2). That window offers
+the Windows account of the user to the login page. When your identity provider is Microsoft Entra ID
+and the computer is Entra joined (or hybrid joined), the user is logged in without entering credentials.
+With another identity provider the user logs in as usual, in the window.
+
+* The WebView2 runtime is needed. It is part of Windows 11 and of current Windows 10 installations.
+  Without it the app uses the web browser, as it does without this setting.
+* The window shows the name of the server the user is on in its title, and only opens `https` pages.
+* The server may ask the user to approve the request; that remains one click.
+
+To have the app start by itself, build the package with `--autostart` (see [MSI Creator](MSICreator.md)).
+At logon the app then shows itself when `InstitutionId` is set and the user has no network configuration yet,
+and does nothing otherwise. Together with `EmbeddedLogin` a new user gets the app at the first logon,
+is logged in, and only has to confirm the installation of the network.
+The same can be done without the package option with a value in
+`HKLM\Software\Microsoft\Windows\CurrentVersion\Run`: `"C:\Program Files\getgovroam\getgovroam.exe" /autoconfigure`.
+
+## 4. What the user does
+
+Every user starts the app once (or it is started for them, see above) and logs in. The app then, for that user:
 
 * installs the Wi-Fi profile and the certificates;
 * registers a scheduled task that renews the client certificate (it runs twice a day and only
@@ -58,13 +78,13 @@ There is no mode that configures the network without the user.
 Deploy the root certificate of your RADIUS server with an Intune certificate profile beforehand;
 the user then does not get the Windows warning about installing a root certificate.
 
-## 4. Network requirements
+## 5. Network requirements
 
 * `https://getgovroam.nl` (discovery) and the login page of your identity provider. Only `https` is accepted.
 * The login uses a listener on the loopback address of the computer (`[::1]`, or `127.0.0.1`
-  when IPv6 loopback is not available). The browser must be able to reach it.
+  when IPv6 loopback is not available). The browser must be able to reach it. Not used with `EmbeddedLogin`.
 
-## 5. Removing
+## 6. Removing
 
 The package removes the application only. The Wi-Fi profile, client certificate and scheduled
 task belong to the user and are removed per user, before the package is uninstalled:
@@ -76,7 +96,7 @@ task belong to the user and are removed per user, before the package is uninstal
 Run it in the context of the user (for example an Intune script that runs with the logged-on
 credentials). Add `/force` to also remove the root certificate the app installed.
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 The app writes a log per day in `%LOCALAPPDATA%\getgovroam\getgovroam-<date>.log`; two weeks are kept.
 Refused updates, refused (non-https) addresses and failed logins or certificate renewals are in it.

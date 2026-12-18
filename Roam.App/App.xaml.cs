@@ -32,6 +32,11 @@ namespace Roam.App
                 return;
             }
 
+            if (Policy.EmbeddedLogin)
+            {
+                EduRoam.Connect.InteractiveAuthorization.Authorizer = EmbeddedLogin.AuthorizeAsync;
+            }
+
             #region SelfInstaller AutoInstall
             var resultObject = AutoInstaller.CheckIfInstalled();
             if (!resultObject)

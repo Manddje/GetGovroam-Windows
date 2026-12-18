@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 * Managed deployment: the `.msi` installs for all users in Program Files, adds a start menu entry and replaces older versions. See doc/Deployment.md
 * Registry settings `InstitutionId` and `ProfileId` to preselect the organisation, next to `DisableAutoUpdate`
+* Single sign-on: with the registry setting `EmbeddedLogin` the login is shown in a window of the app (WebView2) that logs in with the Windows account
+* `/autoconfigure` and the `--autostart` option of the MSI creator start the app at logon for users that are not configured yet
 * `/cleanup` removes the Wi-Fi profile, certificates and scheduled task of the user
 * The apps and the CLI can also be built for .NET 10
 

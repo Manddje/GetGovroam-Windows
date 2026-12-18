@@ -5,6 +5,8 @@ using EduRoam.Localization;
 
 using CommunityToolkit.WinUI.Notifications;
 
+using Microsoft.Extensions.Logging;
+
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -59,6 +61,7 @@ namespace App.Library
                 case "/close":
                 case "/refresh":
                 case "/cleanup":
+                case "/autoconfigure":
                 case "/help":
                     action = action == null ? args[i].ToLowerInvariant() : "/help";
                     break;
@@ -88,6 +91,7 @@ namespace App.Library
             {
                 case "/install":
                 case "/uninstall":
+                case "/autoconfigure":
                 case null:
                     action = "/help";
                     break;
@@ -100,12 +104,35 @@ namespace App.Library
                 case "/cleanup": UninstallTask.CleanupUserData(removeRootCa: force); return true;
                 case "/refresh": return await RefreshCertificate(force, verbose ?? false);
                 case "/certificate-notify": CertificateToast(force || (verbose ?? false)); return true;
+                case "/autoconfigure": return !NeedsConfiguration();
                 case "/close": return true;
                 case "/help":
                 case null:
                 default:
                     ShowHelpText();
                     return true;
+            }
+        }
+
+        /// <summary>
+        /// Used when the application is started for the user at logon: the application is only shown
+        /// when the administrator has set the organisation and this user has no network configuration yet.
+        /// </summary>
+        private static bool NeedsConfiguration()
+        {
+            if (string.IsNullOrEmpty(Utility.Policy.InstitutionId))
+            {
+                return false;
+            }
+
+            try
+            {
+                return !EduRoam.Connect.Store.RegistryStore.Instance.AnyValidWLANProfile;
+            }
+            catch (Exception e)
+            {
+                Utility.AppLog.Logger.LogError(e, "Cannot determine if the network is configured");
+                return false;
             }
         }
 
@@ -158,6 +185,7 @@ namespace App.Library
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsRefresh),
                         "      /cleanup :",
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsCleanup),
+                        HelpTextIndent(Resources.AppCommandLineHelpFlagsAutoConfigure),
                     }),
                 caption: Settings.Settings.ApplicationName);
 

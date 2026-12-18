@@ -98,6 +98,26 @@ namespace EduRoam.Connect
 
             try
             {
+                var (handled, embeddedAnswer) = await this.AuthorizeInApplicationAsync(cancellation.Token).ConfigureAwait(false);
+                if (handled)
+                {
+                    if (embeddedAnswer == null)
+                    {
+                        // the user closed the login window, or it took too long
+                        return;
+                    }
+
+                    var (embeddedCode, embeddedVerifier) = this.oauth.ParseAndExtractAuthorizationCode(embeddedAnswer);
+                    if (embeddedCode == null || embeddedVerifier == null)
+                    {
+                        return;
+                    }
+
+                    var authorized = await LetsWifi.Instance.AuthorizeAccess(this.profile, embeddedCode, embeddedVerifier, this.oauth.RedirectUri).ConfigureAwait(false);
+                    this.EapConfig = authorized ? await LetsWifi.Instance.RequestAndDownloadEapConfig().ConfigureAwait(false) : null;
+                    return;
+                }
+
                 using var listener = this.StartListener()
                     ?? throw new EduroamAppUserException("oauth listener",
                         userFacingMessage: SharedResources.ErrorAuthorizationNotStarted);
@@ -129,6 +149,45 @@ namespace EduRoam.Connect
             {
                 cancelRegistration?.Unregister(null);
                 this.MainThread?.Set();
+            }
+        }
+
+        /// <summary>
+        /// Lets the application show the login page, when it offers to do so.
+        /// The redirect back to this application is caught by the application, nothing listens for it.
+        /// </summary>
+        /// <returns>
+        /// handled is false when the webbrowser has to be used instead.
+        /// answer is the address the login ended on, null when the user did not finish the login.
+        /// </returns>
+        private async Task<(bool handled, Uri? answer)> AuthorizeInApplicationAsync(CancellationToken cancellationToken)
+        {
+            var authorizer = InteractiveAuthorization.Authorizer;
+            if (authorizer == null)
+            {
+                return (false, null);
+            }
+
+            this.oauth = new OAuth(this.authorizationEndpoint);
+            try
+            {
+                var answer = await authorizer(this.oauth.CreateAuthUri(), this.oauth.RedirectUri, cancellationToken).ConfigureAwait(false);
+                if (answer != null && !this.oauth.IsAnswerToAuthorizationRequest(answer))
+                {
+                    ConnectLog.Logger.LogWarning("The login ended on an address that is not an answer to our request");
+                    return (true, null);
+                }
+
+                return (true, answer);
+            }
+            catch (NotSupportedException e)
+            {
+                ConnectLog.Logger.LogWarning("The login cannot be shown in the application, using the webbrowser: {Message}", e.Message);
+                return (false, null);
+            }
+            catch (OperationCanceledException)
+            {
+                return (true, null);
             }
         }
 

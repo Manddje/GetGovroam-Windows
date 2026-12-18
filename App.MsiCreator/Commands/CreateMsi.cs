@@ -19,12 +19,14 @@ namespace App.MsiCreator.Commands
             var installerTemplateOption = Options.GetInstallerTemplateOption();
             var exePathOption = Options.GetExePath();
             var platformOption = Options.GetPlatformOption();
+            var autoStartOption = Options.GetAutoStartOption();
 
             var command = new Command(CommandName, CommandDescription)
             {
                 installerTemplateOption,
                 exePathOption,
-                platformOption
+                platformOption,
+                autoStartOption
             };
 
             command.SetAction(parseResult =>
@@ -35,7 +37,7 @@ namespace App.MsiCreator.Commands
 
                 var installerTemplateStr = System.IO.File.ReadAllText(installerTemplatePath.FullName);
                 var installerTemplate = Newtonsoft.Json.JsonConvert.DeserializeObject<MsiTemplate>(installerTemplateStr);
-                Create(installerTemplate, exePath, (Platform)Enum.Parse(typeof(Platform), platform, ignoreCase: true));
+                Create(installerTemplate, exePath, (Platform)Enum.Parse(typeof(Platform), platform, ignoreCase: true), parseResult.GetValue(autoStartOption));
 
                 Console.WriteLine(".msi created");
                 Console.ReadLine();
@@ -44,7 +46,7 @@ namespace App.MsiCreator.Commands
             return command;
         }
 
-        internal static void Create(MsiTemplate appTemplate, FileInfo exePath, Platform platform = Platform.x64)
+        internal static void Create(MsiTemplate appTemplate, FileInfo exePath, Platform platform = Platform.x64, bool autoStart = false)
         {
             var project = new Project(appTemplate.AppTitle,
                           new Dir($"%ProgramFiles%\\{appTemplate.ProgramFolder}",
@@ -75,6 +77,16 @@ namespace App.MsiCreator.Commands
                     DowngradeErrorMessage = "A later version of [ProductName] is already installed."
                 }
             };
+
+            if (autoStart)
+            {
+                // Run for every user that logs on; the application decides if there is something to do
+                project.RegValues = new[] { new RegValue(
+                    RegistryHive.LocalMachine,
+                    @"Software\Microsoft\Windows\CurrentVersion\Run",
+                    appTemplate.AppTitle,
+                    $"\"[INSTALLDIR]{exePath.Name}\" /autoconfigure") };
+            }
 
             var appIconFileInfo = new FileInfo(appTemplate.AppIconPath);
 

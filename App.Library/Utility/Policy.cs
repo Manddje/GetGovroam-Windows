@@ -35,6 +35,14 @@ public static class Policy
     /// </summary>
     public const string ProfileIdName = "ProfileId";
 
+    /// <summary>
+    /// Show the login page in a window of the application, which logs in with the Windows account
+    /// of the user when the organisation supports that, instead of in the webbrowser (DWORD, 1 = enabled)
+    /// </summary>
+    public const string EmbeddedLoginName = "EmbeddedLogin";
+
+    public static bool EmbeddedLogin => GetBoolean(EmbeddedLoginName);
+
     public static bool DisableAutoUpdate => GetBoolean(DisableAutoUpdateName);
 
     public static string? InstitutionId => GetString(InstitutionIdName);

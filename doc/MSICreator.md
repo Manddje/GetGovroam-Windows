@@ -4,13 +4,14 @@
 that installs the application for all users.
 
 ```
-App.MsiCreator.exe create -t <installer.json> -e <executable> [-p <platform>]
+App.MsiCreator.exe create -t <installer.json> -e <executable> [-p <platform>] [-a]
 ```
 
 | Option | Description |
 | --- | --- |
 | `-t`, `--template` | Installer template, see `App.MsiCreator\Templates` (geteduroam, getgovroam) |
 | `-e`, `--exe` | The executable to package, for example `getgovroam.exe` |
+| `-a`, `--autostart` | Start the app at logon with `/autoconfigure`: it only shows itself when an organisation is set by policy and the user has no network configuration yet |
 | `-p`, `--platform` | `x64` (default), `arm64` or `x86`; must match the Windows the package is meant for |
 
 Example:

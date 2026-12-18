@@ -710,4 +710,7 @@ Foutmelding: {0}</value>
   <data name="AppCommandLineHelpFlagsCleanup" xml:space="preserve">
     <value>Verwijder het wifi-profiel, de certificaten en de geplande taken van de huidige gebruiker, zonder de applicatie te verwijderen. Voeg /force toe om ook het rootcertificaat te verwijderen, Windows vraagt dan om bevestiging</value>
   </data>
+  <data name="AppCommandLineHelpFlagsAutoConfigure" xml:space="preserve">
+    <value>/autoconfigure  Open de applicatie als de beheerder een organisatie heeft ingesteld en het netwerk nog niet is geconfigureerd, doe anders niets</value>
+  </data>
 </root>
