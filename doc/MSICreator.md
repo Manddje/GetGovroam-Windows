@@ -36,6 +36,4 @@ Sign the executable before packaging it, and sign the resulting `.msi` afterward
 * Uninstall: `msiexec /x getgovroam.msi /qn`
 * Detection: `%ProgramFiles%\getgovroam\getgovroam.exe` exists, with at least the expected file version
 
-The package only installs the application. Each user still starts it once to configure the network.
-Uninstalling the package does not remove the Wi-Fi profile, certificates or scheduled tasks
-of the users; they can remove those from the menu of the application before it is uninstalled.
+See [Deployment.md](Deployment.md) for the registry settings, what the user does, and how to clean up before uninstalling.
