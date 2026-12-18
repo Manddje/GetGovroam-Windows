@@ -18,7 +18,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 
-using NETWORKLIST;
 using Semver;
 using App.Library.Tasks;
 using EduRoam.Localization;
@@ -32,7 +31,6 @@ namespace App.Library.ViewModels
 
         private Status status;
 
-        private readonly INetworkListManager networkListManager;
         public bool ShowNotificationBar { get; set; } = false;
         public string NotificationButtonCaption { get; set; } = "";
         public bool UpdateAvailable { get; set; } = false;
@@ -67,7 +65,6 @@ namespace App.Library.ViewModels
             this.IsConnected = false;
 
             this.Logger = logger;
-            this.networkListManager = new NetworkListManager();
 
             this.Logger.LogInformation($"{this.AppTitle}, version: {this.AppVersion}, run as admin: {StatusTask.RunAsAdministrator}");
 

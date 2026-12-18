@@ -1,8 +1,7 @@
-﻿<Application x:Class="Govroam.App.App"
+<Application x:Class="Roam.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Startup="App_OnStartup"
-             xmlns:local="clr-namespace:Govroam.App">
+             Startup="App_OnStartup">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>

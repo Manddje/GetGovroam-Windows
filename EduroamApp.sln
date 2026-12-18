@@ -2,18 +2,12 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.5.33414.496
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EduroamConfigure", "EduroamConfigure\EduroamConfigure.csproj", "{8D2C283D-5868-4329-B86E-060ADF68734C}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WpfApp", "WpfApp\WpfApp.csproj", "{88939F1B-5677-49B1-BC07-71605598494A}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{29C0B188-A742-43FB-A624-FC4CE83A527F}"
 	ProjectSection(SolutionItems) = preProject
 		CHANGELOG.md = CHANGELOG.md
 		LICENSE.md = LICENSE.md
 		README.md = README.md
 	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "deprecated", "deprecated", "{C5046DF4-B9BA-468E-A7DE-811832273104}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "test", "test", "{2CFFF257-3B7E-471C-8F24-A3FFB796AC3D}"
 	ProjectSection(SolutionItems) = preProject
@@ -28,13 +22,13 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EduRoam.Localization", "Edu
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EduRoam.Connect", "EduRoam.Connect\EduRoam.Connect.csproj", "{738D8145-AE85-4D16-9DDB-CE6F7825434D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App.Library", "App.Library\App.Library.csproj", "{5EDD4A2F-2B8F-4878-B3BD-8234F2C7BA0D}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "App.Library", "App.Library\App.Library.csproj", "{5EDD4A2F-2B8F-4878-B3BD-8234F2C7BA0D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Eduroam.App", "Eduroam.App\Eduroam.App.csproj", "{DBA968DC-F3CB-4C0C-A957-B99C6CF71AE4}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Eduroam.App", "Eduroam.App\Eduroam.App.csproj", "{DBA968DC-F3CB-4C0C-A957-B99C6CF71AE4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Govroam.App", "Govroam.App\Govroam.App.csproj", "{A78CE888-4E84-4788-9B90-6DB2CE64E949}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Govroam.App", "Govroam.App\Govroam.App.csproj", "{A78CE888-4E84-4788-9B90-6DB2CE64E949}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EduRoam.CLI", "EduRoam.CLI\EduRoam.CLI.csproj", "{4657E4BD-FFEB-42BB-BAE2-4EFE553CBA96}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EduRoam.CLI", "EduRoam.CLI\EduRoam.CLI.csproj", "{4657E4BD-FFEB-42BB-BAE2-4EFE553CBA96}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{6E59533B-0393-4FC5-993F-3133A80B558A}"
 	ProjectSection(SolutionItems) = preProject
@@ -42,9 +36,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{6E59533B
 		FodyWeavers.xml = FodyWeavers.xml
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App.MsiCreator", "App.MsiCreator\App.MsiCreator.csproj", "{3A836BA4-B012-47DB-8FFF-B66D1672D43F}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "App.MsiCreator", "App.MsiCreator\App.MsiCreator.csproj", "{3A836BA4-B012-47DB-8FFF-B66D1672D43F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "App.Settings", "App.Settings\App.Settings.csproj", "{27378484-7AB6-4625-8906-9F87B66F7461}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "App.Settings", "App.Settings\App.Settings.csproj", "{27378484-7AB6-4625-8906-9F87B66F7461}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -56,26 +50,6 @@ Global
 		Release|x64 = Release|x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Debug|ARM64.ActiveCfg = Debug|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Debug|ARM64.Build.0 = Debug|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Debug|x64.Build.0 = Debug|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Release|ARM64.ActiveCfg = Release|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Release|ARM64.Build.0 = Release|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Release|x64.ActiveCfg = Release|Any CPU
-		{8D2C283D-5868-4329-B86E-060ADF68734C}.Release|x64.Build.0 = Release|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Debug|ARM64.ActiveCfg = Debug|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Debug|ARM64.Build.0 = Debug|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Debug|x64.Build.0 = Debug|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Release|ARM64.ActiveCfg = Release|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Release|ARM64.Build.0 = Release|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Release|x64.ActiveCfg = Release|Any CPU
-		{88939F1B-5677-49B1-BC07-71605598494A}.Release|x64.Build.0 = Release|Any CPU
 		{A13E5E20-857E-49ED-B307-BB2A73896902}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A13E5E20-857E-49ED-B307-BB2A73896902}.Debug|ARM64.ActiveCfg = Debug|Any CPU
 		{A13E5E20-857E-49ED-B307-BB2A73896902}.Debug|ARM64.Build.0 = Debug|Any CPU
@@ -161,8 +135,6 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
-		{8D2C283D-5868-4329-B86E-060ADF68734C} = {C5046DF4-B9BA-468E-A7DE-811832273104}
-		{88939F1B-5677-49B1-BC07-71605598494A} = {C5046DF4-B9BA-468E-A7DE-811832273104}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {4E267844-5CE0-4636-A8E5-5821B83D9864}

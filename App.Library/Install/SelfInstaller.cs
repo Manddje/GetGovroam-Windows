@@ -1,4 +1,3 @@
-using IWshRuntimeLibrary;
 
 using Microsoft.Win32;
 using Microsoft.Win32.TaskScheduler;
@@ -485,10 +484,12 @@ namespace App.Library.Install
 
                 // Add shortcut to start menu
                 Debug.WriteLine("Create shortcut: " + this.UserStartMenuLnkPath);
-                var wshell = new WshShell();
-                var lnk = wshell.CreateShortcut(this.UserStartMenuLnkPath) as IWshShortcut;
-                if (lnk != null)
+                // Windows Script Host creates the .lnk file, late bound so no COM interop assembly is needed
+                var shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType != null)
                 {
+                    dynamic wshell = Activator.CreateInstance(shellType);
+                    var lnk = wshell.CreateShortcut(this.UserStartMenuLnkPath);
                     lnk.TargetPath = this.UserInstallExePath;
                     lnk.WorkingDirectory = this.UserInstallDir;
                     lnk.Save();

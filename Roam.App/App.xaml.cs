@@ -1,32 +1,27 @@
-﻿using App.Library;
+using App.Library;
 using App.Library.Utility;
-using App.Settings;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using System;
 using System.Windows;
 
 using LanguageResources = EduRoam.Localization.Resources;
 
-namespace Eduroam.App
+namespace Roam.App
 {
     /// <summary>
-    /// Interaction logic for App.xaml
+    /// Interaction logic for App.xaml, shared by all branded applications (geteduroam, getgovroam).
+    /// What differs per application is in the Brand class of each application project.
     /// </summary>
     public partial class App : Application
     {
-        private ServiceProvider serviceProvider;
+        private ServiceProvider? serviceProvider;
 
         private async void App_OnStartup(object sender, StartupEventArgs e)
         {
             LanguageResources.Culture = System.Globalization.CultureInfo.CurrentUICulture;
-            Settings.OAuthClientId = "app.geteduroam.win";
-            Settings.ApplicationName = "geteduroam";
-            Settings.NetworkName = "eduroam";
-            Settings.UpdateBaseUrl = "https://dl.eduroam.app";
-            Settings.HelpUrl = "https://geteduroam.app/";
-            Settings.BrowserDownloadUrl = "https://www.eduroam.app/";
-            Settings.DiscoveryUrl = "https://discovery.eduroam.app/v3/discovery.json";
+            Brand.Apply();
 
             if (await CommandLineArgumentsHandler.PreGuiCommandLineArgs(e.Args))
             {
@@ -46,7 +41,7 @@ namespace Eduroam.App
 
             this.serviceProvider = ServicesConfiguration.ConfigureServices();
 
-            var mainWindow = this.serviceProvider.GetService<MainWindow>();
+            var mainWindow = this.serviceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
             mainWindow.Activate();
         }
