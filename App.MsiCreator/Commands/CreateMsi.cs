@@ -18,35 +18,58 @@ namespace App.MsiCreator.Commands
         {
             var installerTemplateOption = Options.GetInstallerTemplateOption();
             var exePathOption = Options.GetExePath();
+            var platformOption = Options.GetPlatformOption();
 
             var command = new Command(CommandName, CommandDescription)
             {
                 installerTemplateOption,
-                exePathOption
+                exePathOption,
+                platformOption
             };
 
-            command.SetHandler((FileInfo installerTemplatePath, FileInfo exePath) =>
+            command.SetHandler((FileInfo installerTemplatePath, FileInfo exePath, string platform) =>
             {
                 var installerTemplateStr = System.IO.File.ReadAllText(installerTemplatePath.FullName);
                 var installerTemplate = Newtonsoft.Json.JsonConvert.DeserializeObject<MsiTemplate>(installerTemplateStr);
-                Create(installerTemplate, exePath);
+                Create(installerTemplate, exePath, (Platform)Enum.Parse(typeof(Platform), platform, ignoreCase: true));
 
                 Console.WriteLine(".msi created");
                 Console.ReadLine();
-            }, installerTemplateOption, exePathOption);
+            }, installerTemplateOption, exePathOption, platformOption);
 
             return command;
         }
 
-        internal static void Create(MsiTemplate appTemplate, FileInfo exePath)
+        internal static void Create(MsiTemplate appTemplate, FileInfo exePath, Platform platform = Platform.x64)
         {
             var project = new Project(appTemplate.AppTitle,
                           new Dir($"%ProgramFiles%\\{appTemplate.ProgramFolder}",
-                              new WixSharp.File(exePath.FullName)))
+                              new WixSharp.File(exePath.FullName,
+                                  // Start menu entry for all users, the application
+                                  // does not create its own when it is installed by this package
+                                  new FileShortcut(appTemplate.AppTitle, "%ProgramMenu%")
+                                  {
+                                      WorkingDirectory = "[INSTALLDIR]"
+                                  })))
             {
                 GUID = appTemplate.InstallerId,
                 UI = WUI.WixUI_ProgressOnly,
-                Version = new Version(AssemblyName.GetAssemblyName(exePath.FullName).Version.ToString())
+                Version = new Version(AssemblyName.GetAssemblyName(exePath.FullName).Version.ToString()),
+
+                // The application recognises a managed installation by its location in the native
+                // Program Files folder. A package without a platform is a 32 bit package,
+                // which Windows redirects to "Program Files (x86)" instead.
+                Platform = platform,
+
+                // Install for all users, so it can be deployed from the system context (Intune, GPO)
+                InstallScope = InstallScope.perMachine,
+
+                // A package with a higher version replaces the installed one, instead of installing next to it
+                MajorUpgrade = new MajorUpgrade
+                {
+                    Schedule = UpgradeSchedule.afterInstallInitialize,
+                    DowngradeErrorMessage = "A later version of [ProductName] is already installed."
+                }
             };
 
             var appIconFileInfo = new FileInfo(appTemplate.AppIconPath);

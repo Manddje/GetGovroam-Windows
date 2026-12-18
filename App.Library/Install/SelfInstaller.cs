@@ -437,11 +437,13 @@ namespace App.Library.Install
 
             if (registered)
             {
-                // Add file association
+                // Add file association, to the executable that is actually installed:
+                // the one in Program Files when installed for all users (by the .msi)
+                var exePath = this.InstalledExePath ?? this.UserInstallExePath;
                 var fileRegEapConfig = Registry.CurrentUser.CreateSubKey(REGISTRY_KEY);
-                fileRegEapConfig.CreateSubKey("shell\\open\\command").SetValue(null, $"{this.UserInstallExePath} \"%1\"");
+                fileRegEapConfig.CreateSubKey("shell\\open\\command").SetValue(null, $"\"{exePath}\" \"%1\"");
                 // TODO: Use a document icon instead of the same icon as the exe file
-                fileRegEapConfig.CreateSubKey("DefaultIcon").SetValue(null, $"{this.UserInstallExePath}");
+                fileRegEapConfig.CreateSubKey("DefaultIcon").SetValue(null, $"{exePath}");
                 fileRegEapConfig.Close();
             }
             else
@@ -451,8 +453,13 @@ namespace App.Library.Install
                 if (fileRegEapConfig != null)
                 {
                     var subkey = fileRegEapConfig.OpenSubKey("shell\\open\\command");
+                    var command = subkey?.GetValue(null) as string;
                     // If .eap-config is still ours, remove the file association
-                    if (string.Equals(subkey?.GetValue(null), $"{this.UserInstallExePath} \"%1\""))
+                    // Older versions wrote the path without quotes
+                    if (command != null && (
+                        command == $"{this.UserInstallExePath} \"%1\""
+                        || command == $"\"{this.UserInstallExePath}\" \"%1\""
+                        || command == $"\"{this.GlobalInstallExePath}\" \"%1\""))
                     {
                         Registry.CurrentUser.DeleteSubKeyTree(REGISTRY_KEY, false);
                     }
@@ -464,6 +471,18 @@ namespace App.Library.Install
         {
             if (present)
             {
+                if (this.IsGloballyInstalled)
+                {
+                    // The installer package provides a start menu entry for all users,
+                    // a personal one would point to an executable that does not exist
+                    if (!this.IsUserInstalled)
+                    {
+                        // Clean up such an entry if an earlier version created it
+                        TryDelete(this.UserStartMenuLnkPath);
+                    }
+                    return;
+                }
+
                 // Add shortcut to start menu
                 Debug.WriteLine("Create shortcut: " + this.UserStartMenuLnkPath);
                 var wshell = new WshShell();
