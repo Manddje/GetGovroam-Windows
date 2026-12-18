@@ -1,0 +1,67 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      autostart:
+        description: Installers start the app at logon for users that are not configured yet
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      # Optional: without these secrets the build is the same, but nothing is signed
+      SIGNING_CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+      SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build EduroamApp.sln -c Release -p:Platform=x64
+
+      - name: Test
+        run: dotnet test test/EduRoam.Connect.Tests -c Release --no-build --logger "trx;LogFileName=tests.trx" --results-directory artifacts/tests
+
+      - name: Collect and sign the applications
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Copy-Item Govroam.App\bin\x64\Release\net48\getgovroam.exe artifacts
+          Copy-Item Eduroam.App\bin\x64\Release\net48\geteduroam.exe artifacts
+          build\Sign.ps1 -Path artifacts\getgovroam.exe, artifacts\geteduroam.exe
+
+      - name: Create and sign the installers
+        shell: pwsh
+        run: |
+          $autoStart = '${{ inputs.autostart }}' -eq 'true'
+          build\New-Installer.ps1 -App getgovroam -Exe artifacts\getgovroam.exe -Output artifacts -AutoStart:$autoStart
+          build\New-Installer.ps1 -App geteduroam -Exe artifacts\geteduroam.exe -Output artifacts -AutoStart:$autoStart
+          build\Sign.ps1 -Path artifacts\getgovroam.msi, artifacts\geteduroam.msi
+
+      - name: Show what was built
+        shell: pwsh
+        run: |
+          Get-ChildItem artifacts -File | ForEach-Object {
+            $signature = Get-AuthenticodeSignature $_.FullName
+            '{0,-20} {1,10:N0} bytes  version {2}  signature {3}' -f $_.Name, $_.Length, $_.VersionInfo.FileVersion, $signature.Status
+          }
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: windows-app
+          path: artifacts
+          if-no-files-found: error

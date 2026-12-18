@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFramework>netstandard2.0</TargetFramework>
@@ -46,4 +46,7 @@
 	  <EmbeddedResource Include="WLANProfile-v1.xsd" />
 	</ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="EduRoam.Connect.Tests" />
+  </ItemGroup>
 </Project>
