@@ -69,6 +69,7 @@
     <Compile Include="Tasks\UninstallTask.cs" />
     <Compile Include="Templates\LocalDataTemplateSelector.cs" />
     <Compile Include="Utility\ArchitectureHelper.cs" />
+    <Compile Include="Utility\AuthenticodeVerifier.cs" />
     <Compile Include="Utility\AutoInstaller.cs" />
     <Compile Include="Utility\FileDialog.cs" />
     <Compile Include="Utility\UpdateChecker.cs" />

@@ -67,9 +67,24 @@ public static class UpdateChecker
 
             using (var client = new WebClient())
             {
-                await client.DownloadFileTaskAsync(UpdateData.DownloadUrl, tempPath);
+                // The update is executable code, so it must come over https
+                // and must be signed by the publisher of the running application
+                if (!Uri.TryCreate(UpdateData.DownloadUrl, UriKind.Absolute, out var downloadUri)
+                    || downloadUri.Scheme != Uri.UriSchemeHttps)
+                {
+                    Debug.WriteLine("Refusing update, download url is not https: " + UpdateData.DownloadUrl);
+                    return;
+                }
+
+                await client.DownloadFileTaskAsync(downloadUri, tempPath);
                 try
                 {
+                    if (!AuthenticodeVerifier.IsTrustedUpdate(tempPath, SelfInstaller.RunningExePath, out var reason))
+                    {
+                        Debug.WriteLine("Refusing update, " + reason);
+                        return;
+                    }
+
                     SelfInstaller.DefaultInstance.UpdateWithFile(tempPath, true);
                     SelfInstaller.DefaultInstance.StartApplicationFromInstallLocation();
                 }

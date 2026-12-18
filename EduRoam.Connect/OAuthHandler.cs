@@ -35,8 +35,16 @@ namespace EduRoam.Connect
                 throw new ArgumentException("The profile does not contain a valid authorization endpoint");
             }
 
+            // The user logs in on this page, never send them to an insecure address
+            if (!Uri.TryCreate(profile.AuthorizationEndpoint, UriKind.Absolute, out var authorizationEndpoint)
+                || authorizationEndpoint.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new EduroamAppUserException("insecure authorization endpoint " + profile.AuthorizationEndpoint,
+                    userFacingMessage: "Refusing to use an address that is not secured with https");
+            }
+
             this.profile = profile;
-            this.oauth = new OAuth(new Uri(profile.AuthorizationEndpoint));
+            this.oauth = new OAuth(authorizationEndpoint);
         }
 
         public EapConfig? EapConfig { get; private set; }
@@ -154,89 +162,96 @@ namespace EduRoam.Connect
         /// <param name="result">Result of BeginGetContext task.</param>
         private async void ListenerCallback(IAsyncResult result)
         {
-            // cancels and returns if cancellation is requested
-            if (this.CancelTokenSource != null && this.CancelTokenSource.Token.IsCancellationRequested)
-            {
-                return;
-            }
-
-            // sets the callback listener equals to the http listener
-            var callbackListener = (HttpListener?)result.AsyncState;
-
-            if (callbackListener == null || !callbackListener.IsListening)
-            {
-                return;
-            }
-
-            // calls EndGetContext to complete the asynchronous operation
-            var context = callbackListener.EndGetContext(result);
-            var request = context.Request;
-
-            // gets the URL of the target web site
-            var responseUrl = request.Url;
-
-            // Parse the result and download the eap config if successfull
-            string? authorizationCode = null;
-            string? codeVerifier;
+            // This is an async void callback on a thread pool thread:
+            // any exception that escapes it terminates the whole application.
+            // So everything is caught here, and a failure results in no EapConfig.
             try
             {
-                (authorizationCode, codeVerifier) = this.oauth.ParseAndExtractAuthorizationCode(responseUrl);
-            }
-            finally
-            {
+                // cancels and returns if cancellation is requested
+                if (this.CancelTokenSource != null && this.CancelTokenSource.Token.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                // sets the callback listener equals to the http listener
+                var callbackListener = (HttpListener?)result.AsyncState;
+
+                if (callbackListener == null || !callbackListener.IsListening)
+                {
+                    return;
+                }
+
+                // calls EndGetContext to complete the asynchronous operation
+                var context = callbackListener.EndGetContext(result);
+
+                // gets the URL of the target web site
+                var responseUrl = context.Request.Url;
+
+                // Parse the result; the authorization was rejected or the request is not
+                // a valid answer to our authorization request if this throws
+                string? authorizationCode = null;
+                string? codeVerifier = null;
                 try
                 {
-                    using var response = context.Response;
-                    // constructs a response
-                    var responseString = this.GetResponseString(
-                        title: authorizationCode == null ? SharedResources.OAuthResponseRejectedTitle : SharedResources.OAuthResponseAcceptedTitle,
-                        message: SharedResources.OAuthResponseCloseMessage
-                    );
-
-                    // outputs response to web server
-                    response.ContentLength64 = responseString.Length;
-                    response.OutputStream.Write(Encoding.UTF8.GetBytes(responseString), 0, responseString.Length);
-                    response.Close();
+                    (authorizationCode, codeVerifier) = this.oauth.ParseAndExtractAuthorizationCode(responseUrl);
                 }
-                catch (HttpListenerException e)
+                catch (EduroamAppUserException e)
                 {
-                    Debug.Print("{0} occurred replying {1} to the webbrowser", e.GetType(), authorizationCode == null ? "REJECT" : "OK");
+                    Debug.Print(e.ToString());
+                    authorizationCode = null;
                 }
-            }
 
-            try
-            {
+                this.WriteBrowserResponse(context, accepted: authorizationCode != null);
+
+                if (authorizationCode == null || codeVerifier == null)
+                {
+                    this.EapConfig = null;
+                    return;
+                }
+
+                // download the eap config
                 var success = await LetsWifi.Instance.AuthorizeAccess(this.profile, authorizationCode, codeVerifier, this.oauth.RedirectUri);
 
                 this.EapConfig = success ? await LetsWifi.Instance.RequestAndDownloadEapConfig() : null;
             }
-            catch (ApiUnreachableException e) // TODO: BAD
+            catch (Exception e)
             {
+                // Includes ApiUnreachableException, ApiParsingException, EduroamAppUserException
+                // and errors from a listener that was closed in the meantime
                 Debug.Print(e.ToString());
-                //MessageBox.Show(
-                //    "Couldn't connect to the server.\n\n" +
-                //    "Make sure that you are connected to the internet, then try again.\n" +
-                //    "Exception: " + e.Message,
-                //    "ApiUnreachableException", MessageBoxButton.OK, MessageBoxImage.Error);
-                this.EapConfig = null;
-            }
-            catch (ApiParsingException e) // TODO: BAD
-            {
-                Debug.Print(e.ToString());
-                //MessageBox.Show(
-                //    "The institution or profile is either not supported or malformed. " +
-                //    "Please select a different institution or profile.\n\n" +
-                //    "Exception: " + e.Message,
-                //    "ApiParsingException", MessageBoxButton.OK, MessageBoxImage.Error);
                 this.EapConfig = null;
             }
             finally
             {
-                if (this.MainThread != null)
-                {
-                    // resumes main thread
-                    this.MainThread?.Set();
-                }
+                // resumes main thread
+                this.MainThread?.Set();
+            }
+        }
+
+        /// <summary>
+        /// Tells the user in the webbrowser whether the authorization was accepted.
+        /// </summary>
+        private void WriteBrowserResponse(HttpListenerContext context, bool accepted)
+        {
+            try
+            {
+                using var response = context.Response;
+                // constructs a response
+                var responseString = this.GetResponseString(
+                    title: accepted ? SharedResources.OAuthResponseAcceptedTitle : SharedResources.OAuthResponseRejectedTitle,
+                    message: SharedResources.OAuthResponseCloseMessage
+                );
+
+                // outputs response to web server; the length is in bytes, not in characters
+                var responseBytes = Encoding.UTF8.GetBytes(responseString);
+                response.ContentType = "text/html; charset=utf-8";
+                response.ContentLength64 = responseBytes.Length;
+                response.OutputStream.Write(responseBytes, 0, responseBytes.Length);
+                response.Close();
+            }
+            catch (Exception e)
+            {
+                Debug.Print("{0} occurred replying {1} to the webbrowser", e.GetType(), accepted ? "OK" : "REJECT");
             }
         }
 

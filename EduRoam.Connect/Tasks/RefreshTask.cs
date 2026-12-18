@@ -38,6 +38,11 @@ namespace EduRoam.Connect.Tasks
             {
                 return string.Empty;
             }
+            catch (EduroamAppUserException)
+            {
+                // For example a stored endpoint that is refused because it is not https
+                return string.Empty;
+            }
 
             return string.Empty;
         }

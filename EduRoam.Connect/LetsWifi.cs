@@ -244,6 +244,12 @@ namespace EduRoam.Connect
                 Debug.Print(e.ToString());
                 return false;
             }
+            catch (EduroamAppUserException e)
+            {
+                // The stored token endpoint is refused (not https), the user must reconnect
+                Debug.Print(e.ToString());
+                return false;
+            }
         }
 
         /// <summary>
