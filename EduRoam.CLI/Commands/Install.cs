@@ -17,7 +17,7 @@ namespace EduRoam.CLI.Commands
         {
             var command = new Command(CommandName, CommandDescription);
 
-            command.SetHandler(() =>
+            command.SetAction(parseResult =>
             {
                 InstallTask.Install(false);
 

@@ -2,8 +2,9 @@
 The geteduroam WPF app
 
 ## Structure
-* App.xaml: application xaml, contains application resources, like the Styling/Styling.xaml. The MainViewModel (Window) xaml is opened in the StartUp event (code-behind)
-* Styling/Styling.xml: xaml containing app specific styling resources, like the background color. It also contains the Styling resources defined in App.Library.
-* logo.png
-* geteduroam.ico
-* Resources.resx: application specific resources, like the GovRoam help url.
+* Brand.cs: the settings of this app (name, client id, discovery and update addresses)
+* Eduroam.App.csproj: name and icon; everything else comes from ..\Roam.App\Roam.App.props
+* Styling/Styling.xaml: app specific styling resources, like the background color
+* logo.png, logo-*.svg, application-icon.png, geteduroam.ico
+
+The startup code (App.xaml) is shared and lives in ..\Roam.App.

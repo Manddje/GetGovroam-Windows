@@ -2,6 +2,8 @@
 using EduRoam.Connect.Store;
 using EduRoam.Localization;
 
+using Microsoft.Extensions.Logging;
+
 using System.Net.Http;
 using System.Threading.Tasks;
 
@@ -19,6 +21,7 @@ namespace EduRoam.Connect.Tasks
             try
             {
                 var response = await LetsWifi.Instance.RefreshAndInstallEapConfig(force, onlyLetsWifi: true);
+                ConnectLog.Logger.LogInformation("Refresh of the profile: {Response}", response);
 
                 switch (response)
                 {
@@ -36,6 +39,11 @@ namespace EduRoam.Connect.Tasks
             }
             catch (HttpRequestException)
             {
+                return string.Empty;
+            }
+            catch (EduroamAppUserException)
+            {
+                // For example a stored endpoint that is refused because it is not https
                 return string.Empty;
             }
 

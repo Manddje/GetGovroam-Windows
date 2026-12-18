@@ -1,0 +1,111 @@
+using Microsoft.Win32;
+
+using System;
+using System.Collections.Generic;
+
+namespace App.Library.Utility;
+
+/// <summary>
+/// Settings that an administrator can deploy to managed computers through the registry
+/// (Intune, Group Policy). They are read from, in this order:
+/// <list type="bullet">
+/// <item>HKEY_LOCAL_MACHINE\Software\Policies\&lt;application&gt;</item>
+/// <item>HKEY_LOCAL_MACHINE\Software\&lt;application&gt;</item>
+/// <item>HKEY_CURRENT_USER\Software\Policies\&lt;application&gt;</item>
+/// <item>HKEY_CURRENT_USER\Software\&lt;application&gt;</item>
+/// </list>
+/// The first location that has the value wins, so the machine wide setting cannot be overruled by a user.
+/// A switch like DisableAutoUpdate is on when it is on in any of the locations.
+/// </summary>
+public static class Policy
+{
+    /// <summary>
+    /// Do not check for, nor install, updates of the application (DWORD, 1 = disabled)
+    /// </summary>
+    public const string DisableAutoUpdateName = "DisableAutoUpdate";
+
+    /// <summary>
+    /// Id of the organisation in the discovery, which is selected for the user (string)
+    /// </summary>
+    public const string InstitutionIdName = "InstitutionId";
+
+    /// <summary>
+    /// Id of the profile of the organisation, which is selected for the user (string).
+    /// Not needed when the organisation has one profile.
+    /// </summary>
+    public const string ProfileIdName = "ProfileId";
+
+    /// <summary>
+    /// Show the login page in a window of the application, which logs in with the Windows account
+    /// of the user when the organisation supports that, instead of in the webbrowser (DWORD, 1 = enabled)
+    /// </summary>
+    public const string EmbeddedLoginName = "EmbeddedLogin";
+
+    public static bool EmbeddedLogin => GetBoolean(EmbeddedLoginName);
+
+    public static bool DisableAutoUpdate => GetBoolean(DisableAutoUpdateName);
+
+    public static string? InstitutionId => GetString(InstitutionIdName);
+
+    public static string? ProfileId => GetString(ProfileIdName);
+
+    private static bool GetBoolean(string name)
+    {
+        foreach (var value in GetValues(name))
+        {
+            try
+            {
+                if (Convert.ToBoolean(value))
+                {
+                    return true;
+                }
+            }
+            catch (Exception e) when (e is FormatException || e is InvalidCastException)
+            {
+                // not a boolean, ignore
+            }
+        }
+
+        return false;
+    }
+
+    private static string? GetString(string name)
+    {
+        foreach (var value in GetValues(name))
+        {
+            var text = value.ToString()?.Trim();
+            if (!string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<object> GetValues(string name)
+    {
+        var application = Settings.Settings.ApplicationName;
+        foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+        {
+            foreach (var path in new[] { $@"Software\Policies\{application}", $@"Software\{application}" })
+            {
+                object? value = null;
+                try
+                {
+                    using var key = hive.OpenSubKey(path);
+                    value = key?.GetValue(name);
+                }
+                catch (Exception e) when (e is System.Security.SecurityException || e is UnauthorizedAccessException)
+                {
+                    // not allowed to read this location, try the next
+                }
+
+                if (value != null)
+                {
+                    yield return value;
+                }
+            }
+        }
+    }
+}

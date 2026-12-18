@@ -1,0 +1,35 @@
+<Project>
+  <!--
+    Everything the branded applications (Eduroam.App, Govroam.App) have in common.
+    An application project sets AssemblyName and ApplicationIcon, imports this file,
+    and adds its Brand.cs, styling, logos and icon.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFrameworks>net48;net10.0-windows10.0.18362.0</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Roam.App</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <Platforms>AnyCPU;x64;ARM64</Platforms>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="$(MSBuildThisFileDirectory)App.xaml" Link="App.xaml" />
+    <Compile Include="$(MSBuildThisFileDirectory)App.xaml.cs" Link="App.xaml.cs" DependentUpon="App.xaml" />
+    <Resource Include="application-icon.png" />
+    <Resource Include="logo.png" />
+    <EmbeddedResource Include="logo-*.svg" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\App.Library\App.Library.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\App.Settings\App.Settings.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\EduRoam.Localization\EduRoam.Localization.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Costura.Fody" Version="6.2.0" PrivateAssets="all" Condition="'$(TargetFramework)' == 'net48'" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+</Project>

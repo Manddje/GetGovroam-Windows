@@ -4,6 +4,8 @@ using EduRoam.Connect.Eap;
 using EduRoam.Connect.Exceptions;
 using EduRoam.Localization;
 
+using Microsoft.Extensions.Logging;
+
 using Newtonsoft.Json;
 
 using System;
@@ -177,7 +179,7 @@ namespace EduRoam.Connect.Identity
             }
             catch (Exception exc)
             {
-                Debug.WriteLine(exc);
+                ConnectLog.Logger.LogError(exc, "Unable to load the list of organisations");
             }
         }
 
@@ -287,6 +289,8 @@ namespace EduRoam.Connect.Identity
         /// <exception cref="ApiParsingException">Content-Type did not match accept</exception>
         private async Task<DownloadResponseRecord> DownloadUrlAsRecord(Uri url, string[]? accept = null, string? accessToken = null)
         {
+            EnsureHttps(url);
+
             HttpResponseMessage response;
             try
             {
@@ -363,6 +367,8 @@ namespace EduRoam.Connect.Identity
         /// <exception cref="ApiParsingException">Content-Type did not match accept</exception>
         public async Task<string> PostForm(Uri url, IEnumerable<KeyValuePair<string, string?>> data, string[]? accept = null)
         {
+            EnsureHttps(url);
+
             try
             {
                 using var form = new FormUrlEncodedContent(data);
@@ -472,8 +478,25 @@ namespace EduRoam.Connect.Identity
             return new();
         }
 
+        /// <summary>
+        /// Profiles, tokens and eap-configs decide which certificates and servers will be trusted,
+        /// so they must never travel over a connection that can be read or modified.
+        /// </summary>
+        /// <exception cref="EduroamAppUserException">The url is not a https url</exception>
+        private static void EnsureHttps(Uri? url)
+        {
+            if (url == null || !url.IsAbsoluteUri || url.Scheme != Uri.UriSchemeHttps)
+            {
+                throw new EduroamAppUserException("insecure url " + url,
+                    userFacingMessage: string.Format(Resources.ErrorInsecureAddress, url?.IsAbsoluteUri == true ? url.GetLeftPart(UriPartial.Authority) : url?.ToString()));
+            }
+        }
+
         private static async Task<string> parseResponse(HttpResponseMessage response, string[]? accept)
         {
+            // The request may have been redirected, the final address must be https as well
+            EnsureHttps(response.RequestMessage?.RequestUri);
+
             if (response.StatusCode >= HttpStatusCode.BadRequest)
             {
                 throw new HttpRequestException("HTTP " + response.StatusCode + ": " + response.ReasonPhrase + ": " + response.Content);

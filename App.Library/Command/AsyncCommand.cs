@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Microsoft.Extensions.Logging;
+
+using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
@@ -65,6 +67,8 @@ namespace App.Library.Command
             }
             catch (Exception ex)
             {
+                // Nobody awaits a command, so this is the last place where the failure can be noticed
+                Utility.AppLog.Logger.LogError(ex, "Command failed");
                 handleErrorAction?.Invoke(ex);
             }
         }

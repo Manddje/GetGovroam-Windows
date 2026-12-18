@@ -18,7 +18,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 
-using NETWORKLIST;
 using Semver;
 using App.Library.Tasks;
 using EduRoam.Localization;
@@ -32,7 +31,6 @@ namespace App.Library.ViewModels
 
         private Status status;
 
-        private readonly INetworkListManager networkListManager;
         public bool ShowNotificationBar { get; set; } = false;
         public string NotificationButtonCaption { get; set; } = "";
         public bool UpdateAvailable { get; set; } = false;
@@ -67,7 +65,6 @@ namespace App.Library.ViewModels
             this.IsConnected = false;
 
             this.Logger = logger;
-            this.networkListManager = new NetworkListManager();
 
             this.Logger.LogInformation($"{this.AppTitle}, version: {this.AppVersion}, run as admin: {StatusTask.RunAsAdministrator}");
 
@@ -210,13 +207,21 @@ namespace App.Library.ViewModels
         {
             Task.Run(async () =>
             {
-                await UpdateChecker.DownloadUpdateAsync();
+                if (!await UpdateChecker.DownloadUpdateAsync())
+                {
+                    // The reason is in the log file; the user can still get the new version from the website
+                    Application.Current.Dispatcher.Invoke(() => MessageBox.Show(
+                        string.Format(EduRoam.Localization.Resources.ErrorUpdateFailed, Settings.Settings.ApplicationName),
+                        caption: Settings.Settings.ApplicationName,
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning));
+                }
             });
         }
 
         public void OnOpenBrowser()
         {
-            Process.Start(Settings.Settings.BrowserDownloadUrl);
+            Process.Start(new ProcessStartInfo(Settings.Settings.BrowserDownloadUrl) { UseShellExecute = true });
         }
         public void OnCopyLink()
         {
@@ -366,7 +371,65 @@ namespace App.Library.ViewModels
         public void SelectInstitution()
         {
             this.State.Reset();
+
+            var presetInstitutionId = Policy.InstitutionId;
+            if (presetInstitutionId != null)
+            {
+                // The administrator has chosen the organisation, the user does not have to search for it
+                this.IsLoading = true;
+                Task.Run(() => this.SelectPresetInstitutionAsync(presetInstitutionId));
+                return;
+            }
+
             this.SetActiveContent(new SelectInstitutionViewModel(this));
+        }
+
+        /// <summary>
+        /// Selects the organisation, and if possible the profile, that is set by policy.
+        /// Falls back to letting the user search when the organisation cannot be found.
+        /// </summary>
+        private async Task SelectPresetInstitutionAsync(string institutionId)
+        {
+            try
+            {
+                await IdentityProviderDownloader.Instance.LoadProviders();
+
+                var provider = IdentityProviderDownloader.Instance.Providers
+                    .FirstOrDefault(p => string.Equals(p.Id, institutionId, StringComparison.OrdinalIgnoreCase));
+
+                if (provider == null || provider.Profiles == null || provider.Profiles.Count == 0)
+                {
+                    this.Logger.LogWarning("The organisation set by policy ({InstitutionId}) is not found or has no profiles", institutionId);
+                    this.SetActiveContent(new SelectInstitutionViewModel(this));
+                    return;
+                }
+
+                this.State.SelectedIdentityProvider = provider;
+
+                var presetProfileId = Policy.ProfileId;
+                var profile = presetProfileId != null
+                    ? provider.Profiles.FirstOrDefault(p => string.Equals(p.Id, presetProfileId, StringComparison.OrdinalIgnoreCase))
+                    : provider.Profiles.Count == 1 ? provider.Profiles[0] : null;
+
+                if (presetProfileId != null && profile == null)
+                {
+                    this.Logger.LogWarning("The profile set by policy ({ProfileId}) is not found at organisation {InstitutionId}", presetProfileId, institutionId);
+                }
+
+                if (profile != null && !string.IsNullOrEmpty(profile.Id))
+                {
+                    await this.HandleProfileSelect(profile.Id, profile);
+                }
+                else
+                {
+                    this.SetActiveContent(new SelectProfileViewModel(this));
+                }
+            }
+            catch (Exception e)
+            {
+                this.Logger.LogError(e, "Unable to select the organisation set by policy ({InstitutionId})", institutionId);
+                this.SetActiveContent(new SelectInstitutionViewModel(this));
+            }
         }
         
         /// <summary>
@@ -431,7 +494,18 @@ namespace App.Library.ViewModels
             }
             else if (!string.IsNullOrWhiteSpace(profile.Redirect))
             {
-                this.SetActiveContent(new RedirectViewModel(this, new Uri(profile.Redirect)));
+                // The address is opened in the webbrowser, anything but a web address could start a program
+                if (Uri.TryCreate(profile.Redirect, UriKind.Absolute, out var redirectUri) && redirectUri.Scheme == Uri.UriSchemeHttps)
+                {
+                    this.SetActiveContent(new RedirectViewModel(this, redirectUri));
+                }
+                else
+                {
+                    this.Logger.LogError("Profile {ProfileId} redirects to an address that is refused: {Redirect}", profileId, profile.Redirect);
+                    MessageBox.Show(
+                        string.Format(EduRoam.Localization.Resources.ErrorInsecureAddress, profile.Redirect),
+                        caption: Settings.Settings.ApplicationName);
+                }
             }
             else
             {

@@ -5,7 +5,10 @@ using Microsoft.Win32;
 using Newtonsoft.Json;
 
 using System.Collections.Immutable;
+using System;
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace EduRoam.Connect.Store
 {
@@ -31,7 +34,45 @@ namespace EduRoam.Connect.Store
 
         public override WifiEndpoint? WifiEndpoint => GetValue<WifiEndpoint?>(LetsWifiEndpointsEntry);
 
-        public override string? WifiRefreshToken => GetValue<string?>(LetsWifiRefreshTokenEntry);
+        public override string? WifiRefreshToken
+        {
+            get
+            {
+                var stored = GetValue<string?>(LetsWifiRefreshTokenEntry);
+                if (string.IsNullOrEmpty(stored))
+                {
+                    return null;
+                }
+
+                if (!stored!.StartsWith(ProtectedPrefix, StringComparison.Ordinal))
+                {
+                    // Written in plain text by an earlier version, protect it from now on
+                    this.UpdateWifiRefreshToken(stored);
+                    return stored;
+                }
+
+                try
+                {
+                    var unprotected = ProtectedData.Unprotect(
+                        Convert.FromBase64String(stored.Substring(ProtectedPrefix.Length)),
+                        optionalEntropy: null,
+                        scope: DataProtectionScope.CurrentUser);
+                    return Encoding.UTF8.GetString(unprotected);
+                }
+                catch (Exception e) when (e is CryptographicException || e is FormatException)
+                {
+                    // Not readable anymore (for example a profile copied from another computer),
+                    // the user has to log in again
+                    Debug.WriteLine("Unable to read the stored refresh token: " + e.Message);
+                    return null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Marks a value that is encrypted for the current Windows user (DPAPI)
+        /// </summary>
+        private const string ProtectedPrefix = "dpapi:";
 
         public static RegistryStore Instance => new();
 
@@ -107,9 +148,15 @@ namespace EduRoam.Connect.Store
 
         public override void UpdateWifiRefreshToken(string? refreshToken)
         {
-            // todo: perhaps encrypt this in some fashion?
-            // https://stackoverflow.com/questions/32548714/how-to-store-and-retrieve-credentials-on-windows-using-c-sharp
-            SetValue(LetsWifiRefreshTokenEntry, refreshToken);
+            // The refresh token gives access to new client certificates, so it is not stored in plain text
+            // but encrypted with a key that only the current Windows user can use
+            var stored = string.IsNullOrEmpty(refreshToken)
+                ? null
+                : ProtectedPrefix + Convert.ToBase64String(ProtectedData.Protect(
+                    Encoding.UTF8.GetBytes(refreshToken),
+                    optionalEntropy: null,
+                    scope: DataProtectionScope.CurrentUser));
+            SetValue(LetsWifiRefreshTokenEntry, stored);
         }
 
         public override void ClearWifiRefreshToken()

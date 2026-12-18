@@ -6,6 +6,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+* Managed deployment: the `.msi` installs for all users in Program Files, adds a start menu entry and replaces older versions. See doc/Deployment.md
+* Registry settings `InstitutionId` and `ProfileId` to preselect the organisation, next to `DisableAutoUpdate`
+* Single sign-on: with the registry setting `EmbeddedLogin` the login is shown in a window of the app (WebView2) that logs in with the Windows account
+* `/autoconfigure` and the `--autostart` option of the MSI creator start the app at logon for users that are not configured yet
+* `/cleanup` removes the Wi-Fi profile, certificates and scheduled task of the user
+* The apps and the CLI can also be built for .NET 10
+
+* Automated build (GitHub Actions) with unit tests, installers and optional signing
+* The version is set in one place, Directory.Build.props
+
+### Changed
+* An update is only installed when it is downloaded over https and signed by the same publisher
+* Only https is accepted for profiles, tokens and login pages
+* The refresh token is stored encrypted (DPAPI); existing tokens are converted
+* The login waits at most 15 minutes, ignores requests that do not belong to it and falls back to 127.0.0.1 when IPv6 loopback is not available
+* Failed logins and updates are shown to the user; errors are written to the log file
+* The certificate is checked twice instead of six times a day
+* Eduroam.App and Govroam.App share their startup code; all projects use the SDK project format
+* Updated NuGet packages (Microsoft.Extensions 10, System.CommandLine 2.0, CommunityToolkit notifications)
+
+### Fixed
+* Crash when the login is refused or cancelled in the browser
+* Crash in the certificate notification when no expiry date is known
+* File association and uninstall command with a space in the path
+
+### Removed
+* The 3.x projects WpfApp and EduroamConfigure
+
+## 4.0.0
+
 geteduroam 4.0.0 & getgovroam 4.0.0
 
 ### Changed

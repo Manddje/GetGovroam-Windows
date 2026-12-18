@@ -11,49 +11,36 @@ namespace EduRoam.CLI.Commands
     {
         public static Option<string> GetInstituteOption(bool optional = false)
         {
-            if (optional)
-            {
-                return new(aliases: new string[] { "-i", "--institute" }, description: SharedResources.OptionDescriptionInstitute);
-            }
-
-            return new(
-                aliases: new string[] { "-i", "--institute" },
-                parseArgument: NonEmptyString,
-                isDefault: true,
-                description: SharedResources.OptionDescriptionInstitute);
+            var option = new Option<string>("--institute", "-i") { Description = SharedResources.OptionDescriptionInstitute };
+            return optional ? option : Required(option);
         }
 
         public static Option<string> GetProfileOption(bool optional = false)
         {
-            if (optional)
-            {
-                return new(aliases: new string[] { "-p", "--profile" }, description: SharedResources.OptionDescriptionProfile);
-            }
-
-            return new(
-                aliases: new string[] { "-p", "--profile" },
-                parseArgument: NonEmptyString,
-                isDefault: true,
-                description: SharedResources.OptionDescriptionProfile);
+            var option = new Option<string>("--profile", "-p") { Description = SharedResources.OptionDescriptionProfile };
+            return optional ? option : Required(option);
         }
 
-        public static Option<FileInfo> GetEapConfigOption() => new(
-                aliases: new string[] { "-c", "--config" },
-                description: SharedResources.OptionDescriptionEAPConfig);
+        public static Option<FileInfo> GetEapConfigOption() => new("--config", "-c")
+        {
+            Description = SharedResources.OptionDescriptionEAPConfig
+        };
 
-        public static Option<bool> GetForceOption() => new(
-                aliases: new string[] { "-f", "--force" },
-                description: SharedResources.OptionDescriptionForce,
-                getDefaultValue: () => false);
+        public static Option<bool> GetForceOption() => new("--force", "-f")
+        {
+            Description = SharedResources.OptionDescriptionForce,
+            DefaultValueFactory = _ => false
+        };
 
-        public static Option<string> GetQueryOption() => new(
-                aliases: new string[] { "-q", "--query" },
-                description: SharedResources.OptionDescriptionQuery);
+        public static Option<string> GetQueryOption() => new("--query", "-q")
+        {
+            Description = SharedResources.OptionDescriptionQuery
+        };
 
-        public static Option<FileInfo> GetCertificatePathOption() => new(
-                aliases: new string[] { "-cp", "--certificate-path" },
-                description: SharedResources.OptionDescriptionCertificatePath
-                );
+        public static Option<FileInfo> GetCertificatePathOption() => new("--certificate-path", "-cp")
+        {
+            Description = SharedResources.OptionDescriptionCertificatePath
+        };
 
         /// <summary>
         /// Ensure the user has provided an Eap Config option or
@@ -65,37 +52,40 @@ namespace EduRoam.CLI.Commands
         /// <param name="command"></param>
         public static void EnsureProperEapConfigSourceOptionsAreProvided(this Command command, Option<FileInfo> eapConfigFileOption, Option<string> instituteOption, Option<string> profileOption)
         {
-            command.AddValidator(validator =>
+            command.Validators.Add(result =>
             {
-                var instituteOptionValue = validator.GetValueForOption(instituteOption);
-                var profileOptionValue = validator.GetValueForOption(profileOption);
-                var eapConfigFileArgValue = validator.GetValueForOption(eapConfigFileOption);
+                var instituteOptionValue = result.GetValue(instituteOption);
+                var profileOptionValue = result.GetValue(profileOption);
+                var eapConfigFileArgValue = result.GetValue(eapConfigFileOption);
 
                 if (eapConfigFileArgValue == null && (string.IsNullOrWhiteSpace(instituteOptionValue) || string.IsNullOrWhiteSpace(profileOptionValue)))
                 {
-                    validator.ErrorMessage = string.Format(SharedResources.ErrorShowCommandOptions, string.Join("\\", eapConfigFileOption.Aliases), string.Join("\\", instituteOption.Aliases), string.Join("\\", profileOption.Aliases));
+                    result.AddError(string.Format(SharedResources.ErrorShowCommandOptions, Names(eapConfigFileOption), Names(instituteOption), Names(profileOption)));
                 }
             });
         }
 
-        private static string NonEmptyString(ArgumentResult result)
+        private static string Names(Option option) => string.Join("\\", new[] { option.Name }.Concat(option.Aliases));
+
+        /// <summary>
+        /// The option must be given, with a value that is not empty
+        /// </summary>
+        private static Option<string> Required(Option<string> option)
         {
-            if (!result.Tokens.Any())
+            option.Required = true;
+            option.Validators.Add(result =>
             {
-                result.ErrorMessage = string.Format(SharedResources.OptionRequired, result.Argument.Name);
-                return string.Empty;
-            }
+                if (!result.Tokens.Any())
+                {
+                    result.AddError(string.Format(SharedResources.OptionRequired, option.Name));
+                }
+                else if (string.IsNullOrWhiteSpace(result.Tokens[0].Value))
+                {
+                    result.AddError(string.Format(SharedResources.ErrorOptionIsEmpty, option.Name));
+                }
+            });
 
-            var value = result.Tokens.Single().Value;
-
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                result.ErrorMessage = string.Format(SharedResources.ErrorOptionIsEmpty, result.Argument.HelpName);
-                return string.Empty;
-
-            }
-            return value;
+            return option;
         }
-
     }
 }

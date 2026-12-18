@@ -4,9 +4,12 @@ This application helps set up eduroam on end-users' computers by automatically f
 
 ## Structure
 
-* **EduRoam.App**:           The "geteduroam" app.
-* **GovRoam.App**:           The "getgovroam" app.
-* **App.Library**:		     The Wpf graphical user interface
+* **Eduroam.App**:           The "geteduroam" app: branding (`Brand.cs`), styling and logos.
+* **Govroam.App**:           The "getgovroam" app: branding (`Brand.cs`), styling and logos.
+* **Roam.App**:              Startup code and project settings shared by both apps.
+* **App.Library**:           The WPF graphical user interface
+* **App.Settings**:          The settings that differ per app
+* **App.MsiCreator**:        Creates an `.msi` for managed deployment, see [doc/MSICreator.md](doc/MSICreator.md)
 * **EduRoam.CLI**:           The "eduroam" command line interface
 * **EduRoam.Connect**:       The logic interfacing with the discovery api, and the logic to parse and configure the various profiles into windows.
 * **EduRoam.Localization**:  The localization resources
@@ -30,24 +33,70 @@ For all modes, you can also install Hotspot 2.0.
 
 ## Installation
 
-After a change to the system has been made, geteduroam will install itself to `%HOME%\AppData\Local\geteduroam`.
-It will add itself to the registry to be listed in installed programs, how to uninstall it, and a task will be registered with
-the task scheduler, which will prompt geteduroam check for updates on the profile.
-A tray icon for running in the background can be enabled through a project flag, but it is disabled by default.
+Started from any folder, the app installs itself, after a change to the system has been made, to `%LOCALAPPDATA%\geteduroam`.
+It adds itself to the installed programs and registers a task with the task scheduler that renews the client certificate before it expires.
+
+For managed computers the app can be installed for all users with an `.msi`, and configured through the registry.
+See [doc/Deployment.md](doc/Deployment.md).
+
+Only wireless networks are configured; wired 802.1X is not supported.
 
 
 ## Getting started
 
 ### Prerequisites
 
- * Visual Studio 2019/2022 (https://visualstudio.microsoft.com/downloads/) with C# 8.0
- * [.NET Core 6](https://dotnet.microsoft.com/en-us/download/dotnet/6.0)
+ * Visual Studio 2022 or later, or the [.NET SDK](https://dotnet.microsoft.com/download) (10 or later)
+ * To build the installer: Windows (WiX only runs there)
+
+### Building
+
+The apps and the command line interface are built for two frameworks:
+
+ * `net48`: .NET Framework 4.8, which is part of Windows. One self-contained executable; this is the version that is distributed.
+ * `net10.0-windows10.0.18362.0`: modern .NET, which needs the .NET Desktop Runtime on the computer or a self-contained publish.
+
+```
+dotnet build EduroamApp.sln -c Release -p:Platform=x64
+```
+
+creates `Govroam.App\bin\x64\Release\net48\getgovroam.exe` (and likewise `geteduroam.exe`).
+This executable can be run independently from the rest of the solution.
+
+For modern .NET as one file without a runtime on the computer:
+
+```
+dotnet publish Govroam.App -c Release -f net10.0-windows10.0.18362.0 -r win-x64 --self-contained -p:PublishSingleFile=true
+```
 
 
-### Running the apps
+### Tests
 
- * Compile the App project (Eduroam.App, Govroam.App or EduRoam.CLI) in Release mode to create geteduroam.exe (in .\bin\Release\net6.0-windows).
- * This executable can be run independently from the rest of the solution, so you can move the folder its in to any desired directory.
+```
+dotnet test test/EduRoam.Connect.Tests
+```
+
+The tests of code that uses Windows itself are skipped on other systems.
+
+### Version
+
+The version of the applications is set in one place: `Directory.Build.props`.
+
+### Automated build
+
+Every push is built on Windows by GitHub Actions (`.github/workflows/build.yml`): the solution is built,
+the tests are run and the installers are created. The executables and installers are attached to the run
+as the artifact `windows-app`. Start the workflow manually with the option *autostart* for installers
+that start the app at logon.
+
+The build signs the executables and installers when these repository secrets are set:
+
+ * `SIGNING_CERTIFICATE`: the code signing certificate with its private key (`.pfx`), base64 encoded
+ * `SIGNING_CERTIFICATE_PASSWORD`: the password of the `.pfx`
+
+Without them the build is not signed. A certificate on a hardware token or in a cloud HSM cannot be
+exported to a `.pfx`; sign by hand as described below, or replace `build\Sign.ps1` by the tool of your signing service.
+The same scripts can be used on your own computer: `build\Sign.ps1` and `build\New-Installer.ps1`.
 
 
 ## Signing
@@ -85,6 +134,7 @@ These dependencies are managed with `NuGet`, native to Visual Studio. The except
 * System.Collections.Immutable (https://www.nuget.org/packages/System.Collections.Immutable/) ~ MIT LICENSE
 * System.CommandLine (https://github.com/dotnet/command-line-api) ~ MIT LICENSE
 * System.Runtime.InteropServices (https://dot.net/) ~ [LICENSE](https://dotnet.microsoft.com/en-us/dotnet_library_license.htm)
+* WebView2 (https://www.nuget.org/packages/Microsoft.Web.WebView2) ~ BSD-style LICENSE
 * TaskScheduler by David Hall (https://github.com/dahall/taskscheduler) ~ MIT LICENSE
  
 ## License

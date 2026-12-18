@@ -97,7 +97,8 @@ namespace App.Library.ViewModels
             if (!url.StartsWith("https://") && !url.StartsWith("http://") && url.Count(c => c == '.') >= 1)
                 url = $"https://{url}";
             Uri uri;
-            if (Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.PathAndQuery == "/" && (uri.Scheme == "https" || uri.Scheme == "http"))
+            // Only https, a profile received over plain http can be replaced by anyone on the network
+            if (Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.PathAndQuery == "/" && uri.Scheme == "https")
             {
                 return new IdentityProvider
                 {

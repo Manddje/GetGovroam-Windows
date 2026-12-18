@@ -3,7 +3,9 @@
 using EduRoam.Connect.Tasks;
 using EduRoam.Localization;
 
-using Microsoft.Toolkit.Uwp.Notifications;
+using CommunityToolkit.WinUI.Notifications;
+
+using Microsoft.Extensions.Logging;
 
 using System;
 using System.Collections.Generic;
@@ -58,6 +60,8 @@ namespace App.Library
                 case "/certificate-notify":
                 case "/close":
                 case "/refresh":
+                case "/cleanup":
+                case "/autoconfigure":
                 case "/help":
                     action = action == null ? args[i].ToLowerInvariant() : "/help";
                     break;
@@ -87,6 +91,7 @@ namespace App.Library
             {
                 case "/install":
                 case "/uninstall":
+                case "/autoconfigure":
                 case null:
                     action = "/help";
                     break;
@@ -96,14 +101,38 @@ namespace App.Library
             {
                 case "/install": InstallTask.Install(verbose ?? false); return true;
                 case "/uninstall": UninstallTask.Uninstall(verbose ?? true); return true;
+                case "/cleanup": UninstallTask.CleanupUserData(removeRootCa: force); return true;
                 case "/refresh": return await RefreshCertificate(force, verbose ?? false);
                 case "/certificate-notify": CertificateToast(force || (verbose ?? false)); return true;
+                case "/autoconfigure": return !NeedsConfiguration();
                 case "/close": return true;
                 case "/help":
                 case null:
                 default:
                     ShowHelpText();
                     return true;
+            }
+        }
+
+        /// <summary>
+        /// Used when the application is started for the user at logon: the application is only shown
+        /// when the administrator has set the organisation and this user has no network configuration yet.
+        /// </summary>
+        private static bool NeedsConfiguration()
+        {
+            if (string.IsNullOrEmpty(Utility.Policy.InstitutionId))
+            {
+                return false;
+            }
+
+            try
+            {
+                return !EduRoam.Connect.Store.RegistryStore.Instance.AnyValidWLANProfile;
+            }
+            catch (Exception e)
+            {
+                Utility.AppLog.Logger.LogError(e, "Cannot determine if the network is configured");
+                return false;
             }
         }
 
@@ -118,7 +147,13 @@ namespace App.Library
         {
             var st = new StatusTask();
             var gst = st.GetStatus();
-            var diffDate = (gst.ExpirationDate - DateTime.Now).Value.Days;
+            if (gst.ExpirationDate == null)
+            {
+                // No certificate (anymore), so there is nothing to warn about
+                return;
+            }
+
+            var diffDate = (gst.ExpirationDate.Value - DateTime.Now).Days;
 
             if (verbose || diffDate <= Settings.Settings.DaysLeftForNotification)
             {
@@ -148,6 +183,9 @@ namespace App.Library
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsUninstall),
                         "      /refresh :",
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsRefresh),
+                        "      /cleanup :",
+                        HelpTextIndent(Resources.AppCommandLineHelpFlagsCleanup),
+                        HelpTextIndent(Resources.AppCommandLineHelpFlagsAutoConfigure),
                     }),
                 caption: Settings.Settings.ApplicationName);
 

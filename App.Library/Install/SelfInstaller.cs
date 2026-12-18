@@ -1,4 +1,3 @@
-using IWshRuntimeLibrary;
 
 using Microsoft.Win32;
 using Microsoft.Win32.TaskScheduler;
@@ -113,7 +112,7 @@ namespace App.Library.Install
 
         public string UserUninstallCommand
         {
-            get => this.UserInstallExePath + " /uninstall /verbose";
+            get => "\"" + this.UserInstallExePath + "\" /uninstall /verbose";
         }
 
         public string UserStartMenuLnkPath
@@ -437,11 +436,13 @@ namespace App.Library.Install
 
             if (registered)
             {
-                // Add file association
+                // Add file association, to the executable that is actually installed:
+                // the one in Program Files when installed for all users (by the .msi)
+                var exePath = this.InstalledExePath ?? this.UserInstallExePath;
                 var fileRegEapConfig = Registry.CurrentUser.CreateSubKey(REGISTRY_KEY);
-                fileRegEapConfig.CreateSubKey("shell\\open\\command").SetValue(null, $"{this.UserInstallExePath} \"%1\"");
+                fileRegEapConfig.CreateSubKey("shell\\open\\command").SetValue(null, $"\"{exePath}\" \"%1\"");
                 // TODO: Use a document icon instead of the same icon as the exe file
-                fileRegEapConfig.CreateSubKey("DefaultIcon").SetValue(null, $"{this.UserInstallExePath}");
+                fileRegEapConfig.CreateSubKey("DefaultIcon").SetValue(null, $"{exePath}");
                 fileRegEapConfig.Close();
             }
             else
@@ -451,8 +452,13 @@ namespace App.Library.Install
                 if (fileRegEapConfig != null)
                 {
                     var subkey = fileRegEapConfig.OpenSubKey("shell\\open\\command");
+                    var command = subkey?.GetValue(null) as string;
                     // If .eap-config is still ours, remove the file association
-                    if (string.Equals(subkey?.GetValue(null), $"{this.UserInstallExePath} \"%1\""))
+                    // Older versions wrote the path without quotes
+                    if (command != null && (
+                        command == $"{this.UserInstallExePath} \"%1\""
+                        || command == $"\"{this.UserInstallExePath}\" \"%1\""
+                        || command == $"\"{this.GlobalInstallExePath}\" \"%1\""))
                     {
                         Registry.CurrentUser.DeleteSubKeyTree(REGISTRY_KEY, false);
                     }
@@ -464,12 +470,26 @@ namespace App.Library.Install
         {
             if (present)
             {
+                if (this.IsGloballyInstalled)
+                {
+                    // The installer package provides a start menu entry for all users,
+                    // a personal one would point to an executable that does not exist
+                    if (!this.IsUserInstalled)
+                    {
+                        // Clean up such an entry if an earlier version created it
+                        TryDelete(this.UserStartMenuLnkPath);
+                    }
+                    return;
+                }
+
                 // Add shortcut to start menu
                 Debug.WriteLine("Create shortcut: " + this.UserStartMenuLnkPath);
-                var wshell = new WshShell();
-                var lnk = wshell.CreateShortcut(this.UserStartMenuLnkPath) as IWshShortcut;
-                if (lnk != null)
+                // Windows Script Host creates the .lnk file, late bound so no COM interop assembly is needed
+                var shellType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellType != null)
                 {
+                    dynamic wshell = Activator.CreateInstance(shellType);
+                    var lnk = wshell.CreateShortcut(this.UserStartMenuLnkPath);
                     lnk.TargetPath = this.UserInstallExePath;
                     lnk.WorkingDirectory = this.UserInstallDir;
                     lnk.Save();
@@ -512,26 +532,12 @@ namespace App.Library.Install
 
                 task.Actions.Add(new ExecAction(this.InstalledExePath, arguments: "/refresh /silent"));
 
-                // TODO: switch from the schedule below to the schedule above when certificate lifetime is extended for production
-
-                // Every day, six times
+                // Twice a day. A check is cheap: it only contacts the server when the certificate
+                // is in the last third of its lifetime. A missed check runs as soon as possible.
                 task.Triggers.Add(new DailyTrigger(daysInterval: 1)
                 { StartBoundary = DateTime.Today.AddHours(0) });
                 task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(4) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(8) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
                 { StartBoundary = DateTime.Today.AddHours(12) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(16) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(20) });
-
-                /*
-                task.Triggers.Add(new DailyTrigger(daysInterval: 3) { // every 3 days
-                StartBoundary = DateTime.Today.AddHours(12) }); // around noon
-                */
 
                 try
                 {

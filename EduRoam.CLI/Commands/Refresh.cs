@@ -16,22 +16,24 @@ namespace EduRoam.CLI.Commands
         public Command GetCommand()
         {
             var forceOption = Options.GetForceOption();
-            forceOption.AddAlias("refresh-force");
+            forceOption.Aliases.Add("refresh-force");
 
             var command = new Command(CommandName, CommandDescription)
             {
                 forceOption
             };
 
-            command.SetHandler(async (bool force) =>
+            command.SetAction(async (parseResult, cancellationToken) =>
             {
+                var force = parseResult.GetValue(forceOption);
+
                 var message = await RefreshTask.RefreshAsync(force);
 
                 if (!string.IsNullOrWhiteSpace(message))
                 {
                     Console.WriteLine(message);
                 }
-            }, forceOption);
+            });
 
             return command;
         }
