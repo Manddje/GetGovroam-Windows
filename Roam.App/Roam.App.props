@@ -6,7 +6,7 @@
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFrameworks>net48;net10.0-windows10.0.18362.0</TargetFrameworks>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <RootNamespace>Roam.App</RootNamespace>
@@ -30,7 +30,7 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)..\EduRoam.Localization\EduRoam.Localization.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Costura.Fody" Version="6.2.0" PrivateAssets="all" />
+    <PackageReference Include="Costura.Fody" Version="6.2.0" PrivateAssets="all" Condition="'$(TargetFramework)' == 'net48'" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
   </ItemGroup>
 </Project>

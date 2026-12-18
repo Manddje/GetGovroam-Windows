@@ -221,7 +221,7 @@ namespace App.Library.ViewModels
 
         public void OnOpenBrowser()
         {
-            Process.Start(Settings.Settings.BrowserDownloadUrl);
+            Process.Start(new ProcessStartInfo(Settings.Settings.BrowserDownloadUrl) { UseShellExecute = true });
         }
         public void OnCopyLink()
         {
