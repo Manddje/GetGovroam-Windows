@@ -18,7 +18,7 @@ namespace EduRoam.CLI.Commands
         {
             var command = new Command(CommandName, CommandDescription);
 
-            command.SetHandler(() =>
+            command.SetAction(parseResult =>
             {
                 var statusTask = new StatusTask();
                 var status = statusTask.GetStatus();

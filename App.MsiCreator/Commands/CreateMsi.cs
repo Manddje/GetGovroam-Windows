@@ -27,15 +27,19 @@ namespace App.MsiCreator.Commands
                 platformOption
             };
 
-            command.SetHandler((FileInfo installerTemplatePath, FileInfo exePath, string platform) =>
+            command.SetAction(parseResult =>
             {
+                var installerTemplatePath = parseResult.GetRequiredValue(installerTemplateOption);
+                var exePath = parseResult.GetRequiredValue(exePathOption);
+                var platform = parseResult.GetRequiredValue(platformOption);
+
                 var installerTemplateStr = System.IO.File.ReadAllText(installerTemplatePath.FullName);
                 var installerTemplate = Newtonsoft.Json.JsonConvert.DeserializeObject<MsiTemplate>(installerTemplateStr);
                 Create(installerTemplate, exePath, (Platform)Enum.Parse(typeof(Platform), platform, ignoreCase: true));
 
                 Console.WriteLine(".msi created");
                 Console.ReadLine();
-            }, installerTemplateOption, exePathOption, platformOption);
+            });
 
             return command;
         }

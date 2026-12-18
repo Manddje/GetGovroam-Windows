@@ -32,8 +32,12 @@ namespace EduRoam.CLI.Commands
 
             command.EnsureProperEapConfigSourceOptionsAreProvided(eapConfigFileOption, instituteOption, profileOption);
 
-            command.SetHandler(async (FileInfo? eapConfigFile, string? institute, string? profileName) =>
+            command.SetAction(async (parseResult, cancellationToken) =>
             {
+                var eapConfigFile = parseResult.GetValue(eapConfigFileOption);
+                var institute = parseResult.GetValue(instituteOption);
+                var profileName = parseResult.GetValue(profileOption);
+
                 try
                 {
                     EapConfig? eapConfig;
@@ -78,7 +82,7 @@ namespace EduRoam.CLI.Commands
                     ConsoleExtension.WriteError(SharedResources.ErrorNoInternet);
                 }
 
-            }, eapConfigFileOption, instituteOption, profileOption);
+            });
 
             return command;
         }

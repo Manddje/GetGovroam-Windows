@@ -532,26 +532,12 @@ namespace App.Library.Install
 
                 task.Actions.Add(new ExecAction(this.InstalledExePath, arguments: "/refresh /silent"));
 
-                // TODO: switch from the schedule below to the schedule above when certificate lifetime is extended for production
-
-                // Every day, six times
+                // Twice a day. A check is cheap: it only contacts the server when the certificate
+                // is in the last third of its lifetime. A missed check runs as soon as possible.
                 task.Triggers.Add(new DailyTrigger(daysInterval: 1)
                 { StartBoundary = DateTime.Today.AddHours(0) });
                 task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(4) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(8) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
                 { StartBoundary = DateTime.Today.AddHours(12) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(16) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(20) });
-
-                /*
-                task.Triggers.Add(new DailyTrigger(daysInterval: 3) { // every 3 days
-                StartBoundary = DateTime.Today.AddHours(12) }); // around noon
-                */
 
                 try
                 {

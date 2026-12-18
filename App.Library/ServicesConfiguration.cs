@@ -28,7 +28,7 @@ namespace App.Library
             var config = new NLog.Config.LoggingConfiguration();
 
             // Targets where to log to: File and Console
-            var logfile = new NLog.Targets.FileTarget("logfile") { FileName = $"${{specialfolder:folder=LocalApplicationData}}/{Settings.Settings.ApplicationName}/{Settings.Settings.ApplicationName}-${{shortdate}}.log", MaxArchiveFiles = 14 };
+            var logfile = new NLog.Targets.FileTarget("logfile") { FileName = $"${{specialfolder:folder=LocalApplicationData}}/{Settings.Settings.ApplicationName}/{Settings.Settings.ApplicationName}-${{shortdate}}.log", MaxArchiveFiles = 14, KeepFileOpen = false };
 #if DEBUG
             var logconsole = new NLog.Targets.ConsoleTarget("logconsole");
 #endif

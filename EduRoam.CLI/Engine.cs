@@ -21,13 +21,13 @@ namespace EduRoam.CLI
 
             foreach (var command in commandsList)
             {
-                this.rootCommand.AddCommand(command.GetCommand());
+                this.rootCommand.Subcommands.Add(command.GetCommand());
             }
         }
 
         public async Task Run(string[] args)
         {
-            await this.rootCommand.InvokeAsync(args);
+            await this.rootCommand.Parse(args).InvokeAsync();
         }
 
         public static List<ICommand> GetCommandList()

@@ -12,12 +12,12 @@ namespace App.MsiCreator
         public Engine()
         {
             this.rootCommand = new RootCommand("Create Msi (.msi) package");
-            this.rootCommand.AddCommand(new CreateMsi().GetCommand());
+            this.rootCommand.Subcommands.Add(new CreateMsi().GetCommand());
         }
 
         public async Task Run(string[] args)
         {
-            await this.rootCommand.InvokeAsync(args);
+            await this.rootCommand.Parse(args).InvokeAsync();
         }
     }
 }

@@ -28,8 +28,11 @@ namespace EduRoam.CLI.Commands
                 queryOption
             };
 
-            command.SetHandler(async (string? institute, string? query) =>
+            command.SetAction(async (parseResult, cancellationToken) =>
             {
+                var institute = parseResult.GetValue(instituteOption);
+                var query = parseResult.GetValue(queryOption);
+
                 if (!string.IsNullOrWhiteSpace(institute))
                 {
                     await ShowProfilesAsync(institute, query);
@@ -39,7 +42,7 @@ namespace EduRoam.CLI.Commands
                     await ShowInstitutesAsync(query);
                 }
 
-            }, instituteOption, queryOption);
+            });
 
             return command;
         }

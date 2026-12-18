@@ -23,16 +23,16 @@
 	<ItemGroup>
 		<PackageReference Include="DuoVia.FuzzyStrings" Version="2.1.0" />
 		<PackageReference Include="ManagedNativeWifi" Version="2.5.0" />
-		<PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="7.0.4">
+		<PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.405">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.Extensions.Logging" Version="7.0.0" />
+		<PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
 		<PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
-		<PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-		<PackageReference Include="System.Collections.Immutable" Version="7.0.0" />
-		<PackageReference Include="System.Management" Version="4.7.0" />
-		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+		<PackageReference Include="System.Collections.Immutable" Version="10.0.16" />
+		<PackageReference Include="System.Management" Version="10.0.16" />
+		<PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
 	</ItemGroup>
 
 	<ItemGroup>

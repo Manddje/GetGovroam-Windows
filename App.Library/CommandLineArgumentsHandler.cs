@@ -3,7 +3,7 @@
 using EduRoam.Connect.Tasks;
 using EduRoam.Localization;
 
-using Microsoft.Toolkit.Uwp.Notifications;
+using CommunityToolkit.WinUI.Notifications;
 
 using System;
 using System.Collections.Generic;
