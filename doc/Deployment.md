@@ -7,7 +7,9 @@ The examples use getgovroam; for geteduroam replace `getgovroam` by `geteduroam`
 
 1. Build the app in Release for x64 (see the [README](../README.md)) and sign `getgovroam.exe`.
 2. Create the installer with the [MSI Creator](MSICreator.md) and sign the `.msi`.
-3. Wrap the `.msi` as a Win32 app (`.intunewin`) for Intune.
+3. Wrap the `.msi` as a Win32 app (`.intunewin`) for Intune: `build\New-IntunePackage.ps1 -Msi getgovroam.msi -Output .`
+
+The automated build does all three and delivers `getgovroam.intunewin`, see the [README](../README.md).
 
 | Setting | Value |
 | --- | --- |

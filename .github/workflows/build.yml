@@ -51,6 +51,12 @@ jobs:
           build\New-Installer.ps1 -App geteduroam -Exe artifacts\geteduroam.exe -Output artifacts -AutoStart:$autoStart
           build\Sign.ps1 -Path artifacts\getgovroam.msi, artifacts\geteduroam.msi
 
+      - name: Create the Intune packages
+        shell: pwsh
+        run: |
+          build\New-IntunePackage.ps1 -Msi artifacts\getgovroam.msi -Output artifacts
+          build\New-IntunePackage.ps1 -Msi artifacts\geteduroam.msi -Output artifacts
+
       - name: Show what was built
         shell: pwsh
         run: |
