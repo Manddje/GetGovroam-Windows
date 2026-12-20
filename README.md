@@ -89,6 +89,10 @@ the tests are run and the installers and their Intune packages (`.intunewin`) ar
 as the artifact `windows-app`. Start the workflow manually with the option *autostart* for installers
 that start the app at logon.
 
+When a release is published on GitHub, the same build runs for the tag of the release and adds the applications,
+the installers and the Intune packages to the release. The tag has to be the version in `Directory.Build.props`,
+with or without a `v` in front (`4.2.6` or `v4.2.6`), otherwise the build stops.
+
 The build signs the executables and installers when these repository secrets are set:
 
  * `SIGNING_CERTIFICATE`: the code signing certificate with its private key (`.pfx`), base64 encoded

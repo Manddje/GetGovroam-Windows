@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The apps and the CLI can also be built for .NET 10
 
 * Automated build (GitHub Actions) with unit tests, installers and optional signing
+* The packages are added to a release when it is published on GitHub
 * The version is set in one place, Directory.Build.props
 
 ### Changed

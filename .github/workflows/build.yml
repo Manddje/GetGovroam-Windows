@@ -2,6 +2,10 @@ name: Build
 
 on:
   push:
+    # Branches only: the tag of a release is built by the release itself
+    branches: ['**']
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       autostart:
@@ -28,6 +32,18 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+
+      - name: Check that the release has the version of the applications
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          $tag = $env:TAG -replace '^v', ''
+          if ($tag -ne $version -and -not $tag.StartsWith("$version-")) {
+            throw "The release has tag $env:TAG, but Directory.Build.props has version $version. Set the version first and create the release from that commit."
+          }
 
       - name: Build
         run: dotnet build EduroamApp.sln -c Release -p:Platform=x64
@@ -71,3 +87,24 @@ jobs:
           name: windows-app
           path: artifacts
           if-no-files-found: error
+
+  release:
+    # Adds the applications, installers and Intune packages to the release that was published
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-app
+          path: artifacts
+
+      - name: Add the packages to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" artifacts/*.exe artifacts/*.msi artifacts/*.intunewin --clobber
