@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Administrative template for getgovroam, for Group Policy (Active Directory) and Intune. See doc/Deployment.md -->
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="getgovroam" namespace="getgovroam.Policies" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_4_2" displayName="$(string.SUPPORTED_4_2)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="getgovroam" displayName="$(string.Category)" />
+  </categories>
+  <policies>
+    <policy name="InstitutionId" class="Both" displayName="$(string.InstitutionId)" explainText="$(string.InstitutionId_Explain)" presentation="$(presentation.InstitutionId)" key="Software\Policies\getgovroam">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <elements>
+        <text id="InstitutionId" valueName="InstitutionId" required="true" maxLength="255" />
+      </elements>
+    </policy>
+    <policy name="ProfileId" class="Both" displayName="$(string.ProfileId)" explainText="$(string.ProfileId_Explain)" presentation="$(presentation.ProfileId)" key="Software\Policies\getgovroam">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <elements>
+        <text id="ProfileId" valueName="ProfileId" required="true" maxLength="255" />
+      </elements>
+    </policy>
+    <policy name="EmbeddedLogin" class="Both" displayName="$(string.EmbeddedLogin)" explainText="$(string.EmbeddedLogin_Explain)" key="Software\Policies\getgovroam" valueName="EmbeddedLogin">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="DisableAutoUpdate" class="Both" displayName="$(string.DisableAutoUpdate)" explainText="$(string.DisableAutoUpdate_Explain)" key="Software\Policies\getgovroam" valueName="DisableAutoUpdate">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+  </policies>
+</policyDefinitions>
