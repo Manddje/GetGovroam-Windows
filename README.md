@@ -1,14 +1,13 @@
-# geteduroam and getgovroam for Windows
+# getgovroam for Windows
 
-These applications set up eduroam or govroam on a Windows computer: the user chooses their organisation and logs in,
-and the app installs the Wi-Fi profile and the certificates. Both apps are built from this one codebase:
-
-| App | Network | Discovery |
-| --- | --- | --- |
-| `geteduroam` | eduroam | `https://discovery.eduroam.app/v3/discovery.json` |
-| `getgovroam` | govroam | `https://getgovroam.nl/v3/discovery.json` |
+getgovroam sets up govroam on a Windows computer: the user chooses their organisation and logs in,
+and the app installs the Wi-Fi profile and the certificates. The organisations come from the discovery
+at `https://getgovroam.nl/v3/discovery.json`.
 
 Only wireless networks are configured; wired 802.1X is not supported.
+
+The code is based on [geteduroam for Windows](https://github.com/geteduroam/windows-app), and still builds
+the geteduroam app next to getgovroam, see [geteduroam](#geteduroam).
 
 ## Contents
 
@@ -19,6 +18,7 @@ Only wireless networks are configured; wired 802.1X is not supported.
 * [Command line](#command-line)
 * [Troubleshooting](#troubleshooting)
 * [Structure](#structure)
+* [geteduroam](#geteduroam)
 * [Building](#building)
 * [Automated build and releases](#automated-build-and-releases)
 * [Signing](#signing)
@@ -27,7 +27,7 @@ Only wireless networks are configured; wired 802.1X is not supported.
 
 ## Downloads
 
-Every [release](../../releases) has these files per app, here for getgovroam 4.2.7:
+Every [release](../../releases) has these files, here for version 4.2.7:
 
 | File | What it is |
 | --- | --- |
@@ -66,11 +66,11 @@ For all modes, you can also install Hotspot 2.0.
 There are two ways to install the app.
 
 **By the user.** Started from any folder, the app installs itself, after a change to the system has been made,
-to `%LOCALAPPDATA%\<app>` (for example `%LOCALAPPDATA%\getgovroam`). It adds itself to the installed programs,
+to `%LOCALAPPDATA%\getgovroam`. It adds itself to the installed programs,
 registers a scheduled task that renews the client certificate before it expires, and updates itself.
 An update is only installed when it is downloaded over https and signed by the same publisher.
 
-**By the administrator.** The `.msi` installs the app for all users in `%ProgramFiles%\<app>` and adds a start menu entry.
+**By the administrator.** The `.msi` installs the app for all users in `%ProgramFiles%\getgovroam` and adds a start menu entry.
 The app recognises this as a managed installation: it does not copy itself to the user profile and does not update itself.
 See [Managed deployment](#managed-deployment).
 
@@ -83,7 +83,7 @@ the package and its install and detection settings, the settings, single sign-on
 In short:
 
 * Deploy the `.msi` or the `.intunewin` of a release; the ARM64 package for computers with an ARM processor.
-* Configure the app with registry values under `Software\Policies\<app>`, by hand or with the administrative templates in [policy](policy):
+* Configure the app with registry values under `Software\Policies\getgovroam`, by hand or with the administrative templates in [policy](policy):
 
   | Setting | Meaning |
   | --- | --- |
@@ -119,8 +119,8 @@ The other options:
 
 * **Diagnostics file.** *Save diagnostics for the helpdesk...* in the menu of the app, or `/diagnostics`, saves a `.zip`
   with the log files and the state of the Wi-Fi profiles, certificates and scheduled tasks. It has no passwords, private keys or tokens.
-* **Log file.** One per day in `%LOCALAPPDATA%\<app>\<app>-<date>.log`, kept for two weeks. `VerboseLogging` adds the details.
-* **Windows event log.** Warnings and errors are written to the Application log with the name of the app as source,
+* **Log file.** One per day in `%LOCALAPPDATA%\getgovroam\getgovroam-<date>.log`, kept for two weeks. `VerboseLogging` adds the details.
+* **Windows event log.** Warnings and errors are written to the Application log with source `getgovroam`,
   when the app is installed with the `.msi`.
 
 See [chapter 7 of doc/Deployment.md](doc/Deployment.md#7-troubleshooting) for what is in the diagnostics file and for common causes.
@@ -129,9 +129,9 @@ See [chapter 7 of doc/Deployment.md](doc/Deployment.md#7-troubleshooting) for wh
 
 | Folder | Contents |
 | --- | --- |
-| `Eduroam.App` | The geteduroam app: branding (`Brand.cs`), styling and logos |
 | `Govroam.App` | The getgovroam app: branding (`Brand.cs`), styling and logos |
-| `Roam.App` | Startup code and project settings shared by both apps |
+| `Eduroam.App` | The same for the geteduroam app |
+| `Roam.App` | Startup code and project settings shared by the apps |
 | `App.Library` | The WPF user interface, self-installation, updates, policy settings, logging and diagnostics |
 | `App.Settings` | The settings that differ per app |
 | `App.MsiCreator` | Creates the `.msi` for managed deployment, see [doc/MSICreator.md](doc/MSICreator.md) |
@@ -143,8 +143,15 @@ See [chapter 7 of doc/Deployment.md](doc/Deployment.md#7-troubleshooting) for wh
 | `test` | The unit tests (`EduRoam.Connect.Tests`) and `.eap-config` files to test with, see [test/Readme.md](test/Readme.md) |
 | `doc` | The documentation and the program flow |
 
-Something that exists per app (installer template, Intune package, policy template) is made for both apps.
 A new policy setting needs `App.Library/Utility/Policy.cs`, both `.admx` files, all `.adml` files and [doc/Deployment.md](doc/Deployment.md).
+
+## geteduroam
+
+This repository started as a copy of geteduroam for Windows, and geteduroam is still built from the same code:
+only the branding in `Eduroam.App` differs (name, logos, and the discovery at `https://discovery.eduroam.app/v3/discovery.json`).
+Everything in this document also holds for geteduroam, with `geteduroam` in place of `getgovroam` in file names,
+folders and registry keys. The automated build creates the geteduroam files as well and adds them to a release,
+and something that exists per app (installer template, Intune package, policy template) is made for both apps.
 
 ## Building
 
@@ -164,7 +171,7 @@ The apps and the command line interface are built for two frameworks:
 dotnet build EduroamApp.sln -c Release -p:Platform=x64
 ```
 
-creates `Govroam.App\bin\x64\Release\net48\getgovroam.exe` (and likewise `geteduroam.exe`).
+creates `Govroam.App\bin\x64\Release\net48\getgovroam.exe` (and likewise `Eduroam.App\bin\x64\Release\net48\geteduroam.exe`).
 This executable can be run independently from the rest of the solution.
 
 For Windows on ARM, build with `-p:Platform=ARM64`; the executables are then in `bin\ARM64\Release\net48`.
