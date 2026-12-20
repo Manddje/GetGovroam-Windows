@@ -16,6 +16,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # The oldest version that still works. An older app that looks for updates in the releases
+  # of this repository tells its user that it is no longer supported and has to be updated.
+  MINIMAL_SUPPORTED_VERSION: 4.2.3
+
 jobs:
   build:
     runs-on: windows-latest
@@ -104,6 +109,39 @@ jobs:
             $files | Where-Object Extension -eq '.log' | ForEach-Object { "--- $app $($_.Name)"; Get-Content $_.FullName }
           }
 
+      - name: Check that the applications report their status
+        shell: pwsh
+        run: |
+          foreach ($app in 'getgovroam') {
+            # Nothing is configured for the user of the build, which is exit code 10 (NotConfigured)
+            $json = Join-Path $env:RUNNER_TEMP "$app-status.json"
+            $process = Start-Process "artifacts\$app.exe" -ArgumentList '/status', "`"$json`"" -PassThru
+            if (-not $process.WaitForExit(120000)) { $process.Kill(); throw "$app /status did not finish" }
+            Get-Content $json
+            $status = Get-Content $json -Raw | ConvertFrom-Json
+            if ($process.ExitCode -ne 10 -or $status.status -ne 'NotConfigured' -or $status.exitCode -ne 10 -or $status.configured) {
+              throw "$app /status ended with exit code $($process.ExitCode) and status $($status.status), expected 10 and NotConfigured"
+            }
+
+            # Nothing to renew is not an error
+            $process = Start-Process "artifacts\$app.exe" -ArgumentList '/refresh', '/silent' -PassThru
+            if (-not $process.WaitForExit(120000)) { $process.Kill(); throw "$app /refresh did not finish" }
+            if ($process.ExitCode -ne 0) { throw "$app /refresh ended with exit code $($process.ExitCode), expected 0" }
+
+            # The scripts for Intune, as Intune runs them: in Windows PowerShell, with their exit code as the result
+            $detect = powershell -NoProfile -ExecutionPolicy Bypass -File intune\Detect-NetworkStatus.ps1 -Exe "artifacts\$app.exe"
+            "Detection ($LASTEXITCODE): $detect"
+            if ($LASTEXITCODE -ne 1 -or "$detect" -notlike 'NotConfigured (10)*') { throw 'The detection script should report NotConfigured with exit code 1' }
+
+            # Without an organisation set by the administrator nothing is shown and nothing can be repaired
+            $repair = powershell -NoProfile -ExecutionPolicy Bypass -File intune\Repair-NetworkStatus.ps1 -Exe "artifacts\$app.exe"
+            "Remediation ($LASTEXITCODE): $repair"
+            if ($LASTEXITCODE -ne 1 -or "$repair" -notlike 'Status 10, now 10*') { throw 'The remediation script should report that the network is still not configured' }
+
+            # The exit code 1 of the scripts is what was expected, not the result of this step
+            $global:LASTEXITCODE = 0
+          }
+
       - name: Create and sign the installers
         shell: pwsh
         run: |
@@ -136,6 +174,43 @@ jobs:
             Compress-Archive -Path "$folder\*" -DestinationPath "artifacts\$app-admx.zip" -Force
           }
           Remove-Item artifacts\policy -Recurse -Force
+
+      - name: Package the scripts for Intune
+        shell: pwsh
+        run: |
+          foreach ($app in 'getgovroam') {
+            Compress-Archive -Path intune\*.ps1 -DestinationPath "artifacts\$app-intune.zip" -Force
+          }
+
+      - name: Describe the update for installations that update themselves
+        # A release that is signed is offered as an update to the apps that look for updates in the releases
+        # of this repository. Without a signature they would refuse it, so then nothing is offered.
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          foreach ($app in 'getgovroam') {
+            foreach ($platform in @{ arch = 'amd64'; suffix = '' }, @{ arch = 'arm64'; suffix = '-arm64' }) {
+              $exe = "artifacts\$app$($platform.suffix).exe"
+              if ((Get-AuthenticodeSignature $exe).Status -ne 'Valid') {
+                "$exe is not signed: this release is not offered as an update"
+                continue
+              }
+              $update = [ordered]@{
+                'http://letswifi.app/update#v1' = [ordered]@{
+                  os = 'winnt'
+                  arch = $platform.arch
+                  minimalSupportedVersion = $env:MINIMAL_SUPPORTED_VERSION
+                  currentVersion = $env:RELEASE_VERSION
+                  downloadUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/$app-$env:RELEASE_VERSION$($platform.suffix).exe"
+                }
+              }
+              $file = "artifacts\$app-update-$($platform.arch).json"
+              $update | ConvertTo-Json | Set-Content $file -Encoding utf8NoBOM
+              Get-Content $file
+            }
+          }
 
       - name: Show what was built
         shell: pwsh
@@ -214,6 +289,11 @@ jobs:
             if (-not $run.WaitForExit(60000)) { $run.Kill(); throw "$app /autoconfigure did not end" }
             if ($run.ExitCode -ne 1) { throw ('{0} /autoconfigure ended with exit code 0x{1:X}' -f $app, $run.ExitCode) }
 
+            # Nothing is configured for the user of the build, which is exit code 10 (NotConfigured)
+            $run = Start-Process $exe -ArgumentList '/status' -PassThru
+            if (-not $run.WaitForExit(60000)) { $run.Kill(); throw "$app /status did not end" }
+            if ($run.ExitCode -ne 10) { throw ('{0} /status ended with exit code {1}, expected 10' -f $app, $run.ExitCode) }
+
             # The window: the application has to stay running
             $run = Start-Process $exe -PassThru
             if ($run.WaitForExit(20000)) { throw ('{0} stopped by itself with exit code 0x{1:X}' -f $app, $run.ExitCode) }
@@ -248,10 +328,15 @@ jobs:
           # The files of a release have its version in their name: getgovroam-4.2.7.msi, getgovroam-4.2.7-arm64.msi
           version="${TAG#v}"
           mkdir release
-          for file in artifacts/*.exe artifacts/*.msi artifacts/*.intunewin artifacts/*-admx.zip; do
+          for file in artifacts/*.exe artifacts/*.msi artifacts/*.intunewin artifacts/*-admx.zip artifacts/*-intune.zip; do
             name="$(basename "$file")"
             app="${name%%[-.]*}"
             cp "$file" "release/$app-$version${name#"$app"}"
+          done
+          # The description of the update keeps its name: the apps read it from the latest release,
+          # .../releases/latest/download/getgovroam-update-amd64.json. Only there when the release is signed.
+          for file in artifacts/*-update-*.json; do
+            if [ -e "$file" ]; then cp "$file" release/; fi
           done
           ls -l release
           gh release upload "$TAG" release/* --clobber

@@ -50,10 +50,19 @@ namespace App.Library.ViewModels
 
         public bool ShowTimeLeft => !string.IsNullOrWhiteSpace(this.status.TimeLeft);
 
+        /// <summary>
+        /// The certificate could not be renewed without the user, logging in again is needed
+        /// </summary>
+        public bool NeedsLogin => this.status.ActiveProfile && EduRoam.Connect.Store.RegistryStore.Instance.RefreshState.NeedsLogin;
+
+        public string NeedsLoginText => string.Format(Resources.StatusNeedsLogin, Settings.Settings.NetworkName);
+
         public bool ShowRenewButton { 
             get {
                 try
                 {
+                    if (this.NeedsLogin) return true;
+
                     var diffDate = (this.status.ExpirationDate - DateTime.Now);
                     if (!diffDate.HasValue || !this.ShowProfileStatus) return false;
 
@@ -84,6 +93,7 @@ namespace App.Library.ViewModels
                 CallPropertyChanged(nameof(TimeLeft));
                 CallPropertyChanged(nameof(ShowRepairButton));
                 CallPropertyChanged(nameof(ShowRenewButton));
+                CallPropertyChanged(nameof(NeedsLogin));
             }
             else {
                 // RefreshAsync runs without user interaction,

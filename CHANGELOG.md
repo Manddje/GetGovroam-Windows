@@ -23,9 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The packages are added to a release when it is published on GitHub, with the version of its tag in the applications and in the file names
 * The automated build only packages and releases getgovroam; geteduroam is still compiled
 * Administrative templates (ADMX, English and Dutch) for the settings, for Group Policy and Intune, in the folder policy
+* Registry settings `UpdateSource` and `UpdateUrl` (and the setting "Update source" in the administrative templates) choose where the app looks for updates: off, the website, the releases on GitHub or your own server. They are only read from `HKEY_LOCAL_MACHINE`
+* A signed release on GitHub describes itself as an update (`getgovroam-update-amd64.json`, `-arm64.json`)
+* `/status [file]` tells with its exit code whether the network of the user is configured, the certificate is valid and the renewal works, and saves the details as JSON. With a detection and a remediation script for Intune Remediations in the folder intune, also in a release as `getgovroam-intune.zip`. See doc/Deployment.md
+* The user is told right away, at most once a day, when the certificate cannot be renewed without logging in again; the start page says so too
 * The version is set in one place, Directory.Build.props
 
 ### Changed
+* getgovroam looks for updates in the releases of this repository on GitHub instead of on getgovroam.nl, and only a signed release is offered. An installation in Program Files does not ask for updates at all
+* The renewal of the certificate tries again after 30 seconds, 2 and 5 minutes when the server cannot be reached, also runs at logon, and tells a refusal of the server (the user has to log in again) from a server that cannot be reached. A server that sends no new refresh token no longer makes the app forget the current one
+* With the organisation set by the administrator (`InstitutionId`) the app goes to the login by itself for a user without a network configuration, and installs the certificates without a click per certificate
+* The commands `/refresh`, `/status`, `/diagnostics`, `/cleanup` and `/certificate-notify` end with exit code 0 when they did what was asked, instead of always 1. `/refresh` ends with 13 when the user has to log in again and 20 when the server could not be reached
 * A contemporary look for the interface: rounded buttons, inputs and lists with hover, pressed and focus states, labels above the inputs, a menu and scroll bars in the same style. The colors are set per app in its `Styling.xaml`
 * The automated build saves screenshots of the app (artifact `screenshots`), to review a change of the interface
 * An update is only installed when it is downloaded over https and signed by the same publisher

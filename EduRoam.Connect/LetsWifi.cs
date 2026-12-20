@@ -201,7 +201,12 @@ namespace EduRoam.Connect
             this.AccessToken = accessToken;
             this.AccessTokenType = accessTokenType;
             this.AccessTokenValidUntill = DateTime.Now.AddSeconds(accessTokenExpiresIn.Value);
-            this.RefreshToken = refreshToken;
+
+            // A server that does not send a new refresh token means that the current one stays valid
+            if (!string.IsNullOrEmpty(refreshToken))
+            {
+                this.RefreshToken = refreshToken;
+            }
         }
 
         /// <summary>
@@ -210,9 +215,22 @@ namespace EduRoam.Connect
         /// <returns></returns>
         public async Task<bool> RefreshTokens()
         {
+            return await this.RefreshTokensWithResult() == RefreshResponse.Success;
+        }
+
+        /// <summary>
+        /// Asks the server for new tokens with the stored refresh token
+        /// </summary>
+        /// <returns>
+        /// <see cref="RefreshResponse.Success"/>,
+        /// <see cref="RefreshResponse.AccessDenied"/> when the server refuses the stored login, so the user has to log in again,
+        /// <see cref="RefreshResponse.Failed"/> when the server could not be reached or gave no usable answer, so trying again later can help
+        /// </returns>
+        private async Task<RefreshResponse> RefreshTokensWithResult()
+        {
             if (!this.CanRefresh)
             {
-                return false;
+                return RefreshResponse.AccessDenied;
             }
 
             var tokenFormData = new NameValueCollection() {
@@ -222,35 +240,36 @@ namespace EduRoam.Connect
             };
 
             // downloads json file from url as string
-            // TODO on background refresh, internet may be offline, but be back in a few seconds; smart retry needed
             try
             {
-                if (this.TokenEndpoint == null)
-                {
-                    return false;
-                }
-
-                var tokenJson = await IdentityProviderDownloader.Instance.PostForm(this.TokenEndpoint, tokenFormData, new string[] { "application/json" });
+                var tokenJson = await IdentityProviderDownloader.Instance.PostForm(this.TokenEndpoint!, tokenFormData, new string[] { "application/json" });
 
                 // process response
                 this.SetAccessTokensFromJson(tokenJson);
-                return true;
+                return RefreshResponse.Success;
+            }
+            catch (HttpStatusException e) when (e.IsRefusal)
+            {
+                // The stored login is revoked or expired, only the user can solve that
+                ConnectLog.Logger.LogError(e, "Refreshing the profile failed: the server refuses the stored login, the user has to log in again");
+                return RefreshResponse.AccessDenied;
             }
             catch (ApiException e)
             {
-                ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
-                return false;
+                ConnectLog.Logger.LogWarning(e, "Refreshing the profile failed: no usable answer of the server");
+                return RefreshResponse.Failed;
             }
             catch (HttpRequestException e)
             {
-                ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
-                return false;
+                // No connection (yet), or the server has a problem. The caller decides whether to try again
+                ConnectLog.Logger.LogWarning(e, "Refreshing the profile failed: the server could not be reached");
+                return RefreshResponse.Failed;
             }
             catch (EduroamAppUserException e)
             {
                 // The stored token endpoint is refused (not https), the user must reconnect
                 ConnectLog.Logger.LogError(e, "Refreshing the profile failed");
-                return false;
+                return RefreshResponse.AccessDenied;
             }
         }
 
@@ -353,9 +372,11 @@ namespace EduRoam.Connect
             }
 
             // this is done automatically by RequestAndDownloadEapConfig, but we do it here for the result code.
-            if (false == await this.RefreshTokens())
+            var tokens = await this.RefreshTokensWithResult();
+            if (tokens != RefreshResponse.Success)
             {
-                return RefreshResponse.AccessDenied; // TODO: requires user intervention, make user reconnect
+                // AccessDenied requires user intervention, the caller asks the user to log in again
+                return tokens;
             }
 
             var eapConfig = await this.RequestAndDownloadEapConfig();
@@ -368,7 +389,7 @@ namespace EduRoam.Connect
             {
                 if (!rootCA.IsInstalled)
                 {
-                    return RefreshResponse.NewRootCaRequired; // TODO: requires user intervention, make user reconnect
+                    return RefreshResponse.NewRootCaRequired; // requires user intervention, the caller asks the user to log in again
                 }
             }
 

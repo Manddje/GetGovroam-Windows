@@ -20,6 +20,7 @@ namespace EduRoam.Connect.Store
         private const string InstalledCertificatesEntry = "InstalledCertificates";
         private const string LetsWifiEndpointsEntry = "LetsWifiEndpoints";
         private const string LetsWifiRefreshTokenEntry = "LetsWifiRefreshToken";
+        private const string RefreshStateEntry = "RefreshState";
 
         public RegistryStore() : base()
         { }
@@ -120,10 +121,23 @@ namespace EduRoam.Connect.Store
             SetValue(InstalledCertificatesEntry, newCertificates);
         }
 
+        /// <summary>
+        /// How the last renewals of the client certificate went, never null
+        /// </summary>
+        public RefreshState RefreshState => GetValue<RefreshState>(RefreshStateEntry) ?? new RefreshState();
+
+        public void UpdateRefreshState(RefreshState? state)
+        {
+            SetValue(RefreshStateEntry, state);
+        }
+
         public override void UpdateIdentity(string userName, IdentityProviderInfo provider)
         {
             SetValue(UserNameEntry, userName);
             SetValue(IdentityProviderEntry, provider);
+
+            // A new configuration: what went wrong with the renewal of the previous one is history
+            this.UpdateRefreshState(null);
         }
 
         public override void UpdateIdentity(IdentityProviderInfo? provider)

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Administrative template for geteduroam, for Group Policy (Active Directory) and Intune. See doc/Deployment.md -->
-<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <policyNamespaces>
     <target prefix="geteduroam" namespace="geteduroam.Policies" />
   </policyNamespaces>
-  <resources minRequiredRevision="1.0" />
+  <resources minRequiredRevision="1.1" />
   <supportedOn>
     <definitions>
       <definition name="SUPPORTED_4_2" displayName="$(string.SUPPORTED_4_2)" />
@@ -47,6 +47,30 @@
       <disabledValue>
         <decimal value="0" />
       </disabledValue>
+    </policy>
+    <policy name="UpdateSource" class="Machine" displayName="$(string.UpdateSource)" explainText="$(string.UpdateSource_Explain)" presentation="$(presentation.UpdateSource)" key="Software\Policies\geteduroam">
+      <parentCategory ref="geteduroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <elements>
+        <enum id="UpdateSource" valueName="UpdateSource" required="true">
+          <item displayName="$(string.UpdateSource_Off)">
+            <value>
+              <string>off</string>
+            </value>
+          </item>
+          <item displayName="$(string.UpdateSource_Website)">
+            <value>
+              <string>website</string>
+            </value>
+          </item>
+          <item displayName="$(string.UpdateSource_Custom)">
+            <value>
+              <string>custom</string>
+            </value>
+          </item>
+        </enum>
+        <text id="UpdateUrl" valueName="UpdateUrl" maxLength="1024" />
+      </elements>
     </policy>
     <policy name="VerboseLogging" class="Both" displayName="$(string.VerboseLogging)" explainText="$(string.VerboseLogging_Explain)" key="Software\Policies\geteduroam" valueName="VerboseLogging">
       <parentCategory ref="geteduroam" />

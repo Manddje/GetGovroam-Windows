@@ -28,7 +28,7 @@ namespace Roam.App
 
             if (await CommandLineArgumentsHandler.PreGuiCommandLineArgs(e.Args))
             {
-                this.Shutdown(1);
+                this.Shutdown(CommandLineArgumentsHandler.ExitCode);
                 return;
             }
 

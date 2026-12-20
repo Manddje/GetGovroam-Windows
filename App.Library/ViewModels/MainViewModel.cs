@@ -79,7 +79,15 @@ namespace App.Library.ViewModels
             }
             else
             {
-                this.SetActiveContent(new StatusViewModel(this));
+                var started = this.SetActiveContent(new StatusViewModel(this));
+
+                if (this.ShouldConnectByItself())
+                {
+                    // The administrator has chosen the organisation and this user has no configuration yet:
+                    // there is nothing to choose on the start page, so go on to the login
+                    this.Logger.LogInformation("The organisation is set by the administrator and the network is not configured, starting to connect");
+                    started.ContinueWith(_ => this.SelectInstitution(), TaskScheduler.Default);
+                }
             }
 
             this.VersionCheck();
@@ -336,11 +344,26 @@ namespace App.Library.ViewModels
             this.CallViewPropertyChanges();
         }
 
-        public void SetActiveContent(BaseViewModel viewModel)
+        /// <summary>
+        /// Whether to start connecting without waiting for the user to press the button on the start page
+        /// </summary>
+        private bool ShouldConnectByItself()
+        {
+            if (Policy.InstitutionId == null || this.status.ActiveProfile || !ArchitectureHelper.ProcessIsNative())
+            {
+                return false;
+            }
+
+            // Started at logon, the user did not ask for anything yet. A login in the window of the application
+            // is expected then; a web browser that opens by itself is not, so that waits for the user.
+            return !CommandLineArgumentsHandler.StartedByAutoConfigure || Policy.EmbeddedLogin;
+        }
+
+        public Task SetActiveContent(BaseViewModel viewModel)
         {
             this.IsLoading = true;
 
-            Task.Run(
+            return Task.Run(
                 () =>
                 {
                     if (this.ActiveContent != null)

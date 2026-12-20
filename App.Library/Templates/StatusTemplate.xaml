@@ -32,6 +32,12 @@
                            FontWeight="SemiBold" />
             </StackPanel>
 
+            <TextBlock Text="{Binding NeedsLoginText}"
+                       Margin="24,0,24,24"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"
+                       Visibility="{Binding NeedsLogin, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
             <Button MinWidth="220"
                 Height="40"
                 HorizontalAlignment="Center"

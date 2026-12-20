@@ -10,12 +10,24 @@ using System.Diagnostics;
 using Microsoft.Win32;
 using App.Library.Install;
 using Microsoft.Extensions.Logging;
+using EduRoam.Connect.Update;
 
 namespace App.Library.Utility;
 
 public static class UpdateChecker
 {
-    private const string UpdateUrlBase = "{0}/windows/{1}/update.json"; // {0} has to be replaced with the base url from the settings and {1} has to be replaced with the arch
+    /// <summary>
+    /// Where this installation looks for updates, decided by the settings of the administrator
+    /// (UpdateSource, UpdateUrl, DisableAutoUpdate) and otherwise the default of the application
+    /// </summary>
+    public static UpdateSource Source => UpdateSource.Resolve(
+        setting: Policy.UpdateSource,
+        customUrl: Policy.UpdateUrl,
+        disabled: Policy.DisableAutoUpdate,
+        websiteBaseUrl: Settings.Settings.UpdateBaseUrl,
+        gitHubBaseUrl: Settings.Settings.GitHubUpdateUrl,
+        applicationName: Settings.Settings.ApplicationName,
+        architecture: ArchitectureHelper.GetNativeArch().ToString().ToLower());
 
     public static UpdateResponseRootDto UpdateData { get; set; } = new();       
     public static bool IsUpdateAvailable { get; set; }
@@ -28,13 +40,26 @@ public static class UpdateChecker
     /// <returns>True if a newer version can be installed</returns>
     public async static Task<bool> CheckIfUpdateAvailableAsync()
     {
-        if (Policy.DisableAutoUpdate)
+        if (SelfInstaller.DefaultInstance.IsRunningInGlobalInstallLocation)
         {
-            AppLog.Logger.LogInformation("Updates are disabled by policy");
+            // Replaced by deploying a newer package, never by itself
             return false;
         }
 
-        await DownloadUpdateJsonAsync();
+        var source = Source;
+        AppLog.Logger.LogInformation("Update source: {Source}", source.Description);
+        if (source.UpdateUrl == null)
+        {
+            return false;
+        }
+
+        await DownloadUpdateJsonAsync(source.UpdateUrl);
+        if (string.IsNullOrEmpty(UpdateData.CurrentVersion))
+        {
+            // The reason is logged; also the normal situation for a source that has no signed release yet
+            return false;
+        }
+
         try
         {
             NewVersion = SemVersion.Parse(UpdateData.CurrentVersion, SemVersionStyles.Strict);
@@ -112,18 +137,8 @@ public static class UpdateChecker
     }
 
     #region Private helper functions
-    private static Uri GetUpdateUrl()
+    private static async Task DownloadUpdateJsonAsync(Uri url)
     {
-        var arch = ArchitectureHelper.GetNativeArch();
-        var updateUrl = string.Format(UpdateUrlBase, Settings.Settings.UpdateBaseUrl, arch.ToString().ToLower());
-
-        return new Uri(updateUrl);
-    }
-
-    private static async Task DownloadUpdateJsonAsync()
-    {
-        var url = GetUpdateUrl();
-
         try
         {
             using var webClient = new WebClient();

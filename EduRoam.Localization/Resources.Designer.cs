@@ -1811,5 +1811,41 @@ namespace EduRoam.Localization {
                 return ResourceManager.GetString("AppCommandLineHelpFlagsDiagnostics", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} could not renew your account automatically.
+        /// </summary>
+        public static string RefreshNeedsLoginToastP1 {
+            get {
+                return ResourceManager.GetString("RefreshNeedsLoginToastP1", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Log in again to keep using {0}.
+        /// </summary>
+        public static string RefreshNeedsLoginToastP2 {
+            get {
+                return ResourceManager.GetString("RefreshNeedsLoginToastP2", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account could not be renewed automatically. Log in again to keep using {0}.
+        /// </summary>
+        public static string StatusNeedsLogin {
+            get {
+                return ResourceManager.GetString("StatusNeedsLogin", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check the network configuration of the current user. The exit code tells the result: 0 is in order, 10 not configured, 11 expires soon, 12 expired, 13 log in again, 14 Wi-Fi profile missing. With a file name the details are saved as JSON.
+        /// </summary>
+        public static string AppCommandLineHelpFlagsStatus {
+            get {
+                return ResourceManager.GetString("AppCommandLineHelpFlagsStatus", resourceCulture);
+            }
+        }
     }
 }

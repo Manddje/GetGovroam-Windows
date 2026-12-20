@@ -183,6 +183,7 @@ public static class DiagnosticsReport
         text.AppendLine($"Computer:         {Environment.MachineName}");
         text.AppendLine($"User:             {Environment.UserDomainName}\\{Environment.UserName}");
         text.AppendLine($"As administrator: {YesNo(StatusTask.RunAsAdministrator)}");
+        text.AppendLine($"Updates:          {(Install.SelfInstaller.DefaultInstance.IsRunningInGlobalInstallLocation ? "not by itself, installed in Program Files: deploy a newer package" : UpdateChecker.Source.Description)}");
         text.AppendLine($"Log files:        {ServicesConfiguration.LogDirectory}");
         text.AppendLine($"Windows event log: {(WindowsEventLogTarget.IsSourceRegistered(Settings.Settings.ApplicationName) ? $"warnings and errors are written to the {WindowsEventLogTarget.LogName} log, source {Settings.Settings.ApplicationName}" : "not used, the event source is not registered (the .msi registers it)")}");
     }
@@ -235,6 +236,15 @@ public static class DiagnosticsReport
         text.AppendLine($"  token:            {(string.IsNullOrEmpty(store.WifiRefreshToken) ? "not stored" : "stored (not shown)")}");
         text.AppendLine($"  token address:    {endpoint?.TokenEndpoint?.ToString() ?? "-"}");
         text.AppendLine($"  profile address:  {endpoint?.EapEndpoint?.ToString() ?? "-"}");
+
+        var refresh = store.RefreshState;
+        text.AppendLine($"  last attempt:     {(refresh.LastAttempt == null ? "none that contacted the server" : $"{Date(refresh.LastAttempt)}, {refresh.LastResult}")}"
+            + (refresh.NeedsLogin ? "   THE USER HAS TO LOG IN AGAIN" : string.Empty));
+        text.AppendLine($"  last success:     {Date(refresh.LastSuccess)}");
+        text.AppendLine($"  failed in a row:  {refresh.Failures}");
+
+        var status = StatusReport.Create();
+        text.AppendLine($"Status:             {status.Status} ({status.ExitCode}): {status.Description}");
     }
 
     private static void WriteWifi(StringBuilder text, List<(string Name, string Xml)> profiles)

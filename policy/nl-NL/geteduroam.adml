@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>geteduroam</displayName>
   <description>Instellingen van de geteduroam-app voor Windows</description>
   <resources>
@@ -34,6 +34,21 @@ Als deze instelling is uitgeschakeld of niet is geconfigureerd, meldt de gebruik
 Als deze instelling is uitgeschakeld of niet is geconfigureerd, werkt de app zichzelf bij. Een installatie in Program Files (het MSI-pakket) werkt zichzelf nooit bij; daarvoor is deze instelling dus niet nodig.
 
 De instelling staat aan als die voor de computer of voor de gebruiker is ingeschakeld.</string>
+      <string id="UpdateSource">Updatebron</string>
+      <string id="UpdateSource_Explain">Kiest waar de app updates van zichzelf zoekt. Dit is alleen van belang voor een installatie buiten Program Files: een installatie in Program Files (het MSI-pakket) werkt zichzelf nooit bij; rol daarvoor een pakket met een hogere versie uit.
+
+Uit: de app zoekt en installeert nooit updates.
+dl.eduroam.app: de updateserver van geteduroam.
+Eigen adres: het https-adres van uw eigen updateserver, dat u hieronder invult. De app leest &lt;adres&gt;/windows/amd64/update.json (of arm64), in het formaat van de updateserver van geteduroam.
+
+Welke bron u ook kiest, een update wordt alleen geïnstalleerd als die via https is gedownload en, als de geïnstalleerde app is ondertekend, door dezelfde uitgever is ondertekend.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, gebruikt de app dl.eduroam.app. De instelling "Automatische updates uitschakelen" gaat voor op deze instelling.
+
+Deze instelling is alleen beschikbaar voor de computer, en de app leest die alleen uit HKEY_LOCAL_MACHINE: een gebruiker kan de app niet naar een andere updateserver laten wijzen.</string>
+      <string id="UpdateSource_Off">Uit</string>
+      <string id="UpdateSource_Website">dl.eduroam.app</string>
+      <string id="UpdateSource_Custom">Eigen adres</string>
       <string id="VerboseLogging">Elke stap loggen (voor troubleshooting)</string>
       <string id="VerboseLogging_Explain">Als deze instelling is ingeschakeld, schrijft de app elke stap naar het logbestand, zoals het wifi-profiel dat aan Windows wordt gegeven. Gebruik dit om uit te zoeken waarom het netwerk bij een gebruiker niet werkt, en zet het daarna weer uit. Inloggegevens worden nooit gelogd. De instelling werkt vanaf de volgende keer dat de app start.
 
@@ -50,6 +65,12 @@ Als deze instelling is uitgeschakeld of niet is geconfigureerd, logt de app de h
       <presentation id="ProfileId">
         <textBox refId="ProfileId">
           <label>Id van het profiel:</label>
+        </textBox>
+      </presentation>
+      <presentation id="UpdateSource">
+        <dropdownList refId="UpdateSource" noSort="true" defaultItem="1">Bron:</dropdownList>
+        <textBox refId="UpdateUrl">
+          <label>Eigen adres (https), alleen voor de bron "Eigen adres":</label>
         </textBox>
       </presentation>
     </presentationTable>

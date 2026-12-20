@@ -499,7 +499,7 @@ namespace EduRoam.Connect.Identity
 
             if (response.StatusCode >= HttpStatusCode.BadRequest)
             {
-                throw new HttpRequestException("HTTP " + response.StatusCode + ": " + response.ReasonPhrase + ": " + response.Content);
+                throw new HttpStatusException(response.StatusCode, "HTTP " + (int)response.StatusCode + " " + response.StatusCode + ": " + response.ReasonPhrase);
             }
 
             // Check that we got the correct ContentType

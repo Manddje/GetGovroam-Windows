@@ -722,4 +722,16 @@ Foutmelding: {0}</value>
   <data name="AppCommandLineHelpFlagsDiagnostics" xml:space="preserve">
     <value>Sla een .zip-bestand op met de logbestanden en de staat van de wifi-profielen, certificaten en geplande taken van de huidige gebruiker, zonder wachtwoorden. Zonder bestandsnaam komt het op het bureaublad</value>
   </data>
+  <data name="RefreshNeedsLoginToastP1" xml:space="preserve">
+    <value>{0} kon het account niet automatisch verlengen.</value>
+  </data>
+  <data name="RefreshNeedsLoginToastP2" xml:space="preserve">
+    <value>Log opnieuw in om {0} te blijven gebruiken.</value>
+  </data>
+  <data name="StatusNeedsLogin" xml:space="preserve">
+    <value>Het account kon niet automatisch worden verlengd. Log opnieuw in om {0} te blijven gebruiken.</value>
+  </data>
+  <data name="AppCommandLineHelpFlagsStatus" xml:space="preserve">
+    <value>Controleer de netwerkconfiguratie van de huidige gebruiker. De exitcode geeft het resultaat: 0 is in orde, 10 niet geconfigureerd, 11 verloopt binnenkort, 12 verlopen, 13 opnieuw inloggen, 14 wifi-profiel ontbreekt. Met een bestandsnaam worden de details als JSON opgeslagen</value>
+  </data>
 </root>
