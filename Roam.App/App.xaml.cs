@@ -47,6 +47,15 @@ namespace Roam.App
             }
             #endregion
 
+            // A file to open is for a window of its own, otherwise one window per user
+            if (string.IsNullOrEmpty(global::App.Settings.Settings.EapConfigFileLocation) && !SingleInstance.TryClaim())
+            {
+                this.Shutdown(0);
+                return;
+            }
+
+            global::App.Library.Styling.HighContrast.Follow(this);
+
             var mainWindow = this.serviceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
             mainWindow.Activate();

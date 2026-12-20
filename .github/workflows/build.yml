@@ -305,10 +305,179 @@ jobs:
             "$app-arm64.msi installs, $app.exe starts on $env:PROCESSOR_ARCHITECTURE, and it uninstalls"
           }
 
+  test-x64:
+    # Installs the x64 package the way Intune does, checks what it leaves on the computer, replaces
+    # a published release with it and uninstalls it
+    needs: build
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-app
+          path: artifacts
+
+      - name: Install, start, upgrade and uninstall the applications
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTOSTART: ${{ inputs.autostart }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          function Invoke-Msi([string[]] $arguments) {
+            (Start-Process msiexec -ArgumentList ($arguments + '/qn', '/norestart') -Wait -PassThru).ExitCode
+          }
+
+          function Get-MsiVersion([string] $path) {
+            $installer = New-Object -ComObject WindowsInstaller.Installer
+            $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($path, 0))
+            $view = $database.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $database, @("SELECT Value FROM Property WHERE Property = 'ProductVersion'"))
+            $null = $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+            $record = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
+            $value = $record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, 1)
+            $null = $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null)
+            foreach ($object in $record, $view, $database, $installer) { $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($object) }
+            [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+            Get-Version $value
+          }
+
+          # 4.2.6, 4.2.6.0 and 4.2.6+build are the same version
+          function Get-Version([string] $text) {
+            $parts = ($text -split '[+-]')[0].Split('.') + '0', '0', '0'
+            [version]($parts[0..2] -join '.')
+          }
+
+          function Start-App([string] $exe, [string] $argument) {
+            if ($argument) { Start-Process $exe -ArgumentList $argument -PassThru } else { Start-Process $exe -PassThru }
+          }
+
+          # Runs a command of the application that ends by itself, and gives its exit code
+          function Get-ExitCode([string] $exe, [string] $argument) {
+            $run = Start-App $exe $argument
+            if (-not $run.WaitForExit(60000)) { $run.Kill(); throw "$exe $argument did not end" }
+            $run.ExitCode
+          }
+
+          $runKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
+
+          foreach ($app in 'getgovroam') {
+            $msi = (Resolve-Path "artifacts\$app.msi").Path
+            $version = Get-MsiVersion $msi
+            $exe = "$env:ProgramFiles\$app\$app.exe"
+            $policy = "HKLM:\Software\Policies\$app"
+            "$app.msi is version $version"
+
+            # A release that was published before: this build has to replace it when it is newer,
+            # and has to refuse to replace it when it is older
+            $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
+            $releases = Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases?per_page=20" -Headers $headers
+            $published = $null
+            foreach ($release in $releases) {
+              if ($release.draft -or $release.prerelease -or $release.tag_name -eq $env:TAG) { continue }
+              $asset = $release.assets | Where-Object { $_.name -match "^$app(-[\d.]+)?\.msi$" } | Select-Object -First 1
+              if ($asset) { $published = $asset; break }
+            }
+
+            if ($published) {
+              $old = Join-Path $env:RUNNER_TEMP $published.name
+              Invoke-WebRequest $published.browser_download_url -OutFile $old -UseBasicParsing
+              $oldVersion = Get-MsiVersion $old
+
+              $code = Invoke-Msi '/i', "`"$old`""
+              if ($code -ne 0) { throw "Installing the published $($published.name) failed with exit code $code" }
+              if (-not (Test-Path $exe)) { throw "The published $($published.name) did not install $exe" }
+
+              $code = Invoke-Msi '/i', "`"$msi`"", '/l*v', "`"$env:RUNNER_TEMP\upgrade.log`""
+              $installed = Get-Version (Get-Item $exe).VersionInfo.FileVersion
+
+              if ($version -gt $oldVersion) {
+                if ($code -ne 0) { Get-Content "$env:RUNNER_TEMP\upgrade.log" -Tail 60; throw "Upgrading $oldVersion to $version failed with exit code $code" }
+                if ($installed -ne $version) { throw "After the upgrade of $oldVersion to $version, version $installed is installed" }
+                "$app.msi $version replaces the published $oldVersion"
+              }
+              elseif ($version -lt $oldVersion) {
+                if ($code -eq 0) { throw "$app.msi $version was installed over the newer $oldVersion" }
+                if ($installed -ne $oldVersion) { throw "After the refused downgrade to $version, version $installed is installed instead of $oldVersion" }
+                "$app.msi $version refuses to replace the newer published $oldVersion (exit code $code)"
+
+                $code = Invoke-Msi '/x', "`"$old`""
+                if ($code -ne 0) { throw "Uninstalling the published $($published.name) failed with exit code $code" }
+              }
+              else {
+                "The published release has the same version, $oldVersion`: no upgrade to test"
+                $code = Invoke-Msi '/x', "`"$old`""
+                if ($code -ne 0) { throw "Uninstalling the published $($published.name) failed with exit code $code" }
+              }
+            }
+            else {
+              'No published release to upgrade from'
+            }
+
+            if (-not ($published -and $version -gt $oldVersion)) {
+              $code = Invoke-Msi '/i', "`"$msi`""
+              if ($code -ne 0) { throw "Installing $app.msi failed with exit code $code" }
+            }
+
+            # What the package has to leave on the computer
+            if (-not (Test-Path $exe)) { throw "$exe is not installed" }
+            $installed = Get-Version (Get-Item $exe).VersionInfo.FileVersion
+            if ($installed -ne $version) { throw "$exe is version $installed, the package is $version" }
+
+            if (-not (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\$app")) {
+              throw "The source $app of the Windows event log is not registered"
+            }
+
+            # At logon the application is started for every user, and decides itself if it shows
+            $command = if ($env:AUTOSTART -eq 'true') { '/autoconfigure' } else { '/autostart' }
+            $atLogon = (Get-ItemProperty $runKey).PSObject.Properties | Where-Object { "$($_.Value)" -like "*\$app.exe*" }
+            if (-not $atLogon) { throw "Nothing in $runKey starts $app.exe" }
+            if ("$($atLogon.Value)" -ne "`"$exe`" $command") { throw "At logon runs: $($atLogon.Value). Expected: `"$exe`" $command" }
+
+            # Nothing is configured for the user of the build, which is exit code 10 (NotConfigured)
+            $code = Get-ExitCode $exe '/status'
+            if ($code -ne 10) { throw "$app /status ended with exit code $code, expected 10" }
+
+            # Without settings there is nothing to show at logon: the application ends with exit code 1
+            foreach ($argument in '/autostart', '/autoconfigure') {
+              $code = Get-ExitCode $exe $argument
+              if ($code -ne 1) { throw "$app $argument ended with exit code $code, expected 1" }
+            }
+
+            # With an organisation alone, /autostart still shows nothing: the administrator has to turn it on
+            $null = New-Item $policy -Force
+            Set-ItemProperty $policy -Name InstitutionId -Value 'organisation-of-the-build'
+            $code = Get-ExitCode $exe '/autostart'
+            if ($code -ne 1) { throw "$app /autostart with an organisation, but not turned on, ended with exit code $code, expected 1" }
+
+            # Turned on, the window is shown: the application has to stay running
+            Set-ItemProperty $policy -Name AutoStart -Value 1 -Type DWord
+            $window = Start-App $exe '/autostart'
+            if ($window.WaitForExit(20000)) { throw "$app /autostart, turned on, ended with exit code $($window.ExitCode) instead of showing the window" }
+
+            # A second start shows the window that is there, and ends
+            $second = Start-App $exe ''
+            if (-not $second.WaitForExit(60000)) { $second.Kill(); $window.Kill(); throw "$app started a second time while it was running" }
+            if ($second.ExitCode -ne 0) { $window.Kill(); throw "The second start of $app ended with exit code $($second.ExitCode), expected 0" }
+            if ($window.HasExited) { throw "$app ended when it was started a second time" }
+
+            $window.Kill()
+            $window.WaitForExit()
+            Remove-Item $policy -Recurse -Force
+
+            $code = Invoke-Msi '/x', "`"$msi`""
+            if ($code -ne 0) { throw "Uninstalling $app.msi failed with exit code $code" }
+            if (Test-Path $exe) { throw "$exe is still there after uninstalling" }
+            if ((Get-ItemProperty $runKey).PSObject.Properties | Where-Object { "$($_.Value)" -like "*\$app.exe*" }) {
+              throw "$runKey still starts $app.exe after uninstalling"
+            }
+
+            "$app.msi installs, $app.exe $installed starts once, follows the settings, and it uninstalls"
+          }
+
   release:
     # Adds the applications, installers, Intune packages and policy templates to the release that was published
     if: github.event_name == 'release'
-    needs: [build, test-arm64]
+    needs: [build, test-arm64, test-x64]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -338,5 +507,9 @@ jobs:
           for file in artifacts/*-update-*.json; do
             if [ -e "$file" ]; then cp "$file" release/; fi
           done
+          # To check a download: sha256sum --check, or Get-FileHash in PowerShell
+          (cd release && sha256sum -- * > "../SHA256SUMS.txt")
+          mv SHA256SUMS.txt "release/getgovroam-$version-SHA256SUMS.txt"
+          cat "release/getgovroam-$version-SHA256SUMS.txt"
           ls -l release
           gh release upload "$TAG" release/* --clobber

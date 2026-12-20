@@ -23,6 +23,7 @@
                        Visibility="{Binding Disconnected, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
                        Width="180"
                        Opacity="0.35"
+                       AutomationProperties.Name="{Binding Owner.AppTitle}"
                        RenderOptions.BitmapScalingMode="HighQuality"
                        Source="{Binding Converter={StaticResource AppImageConverter}, ConverterParameter=application-icon.png}" />
                 <TextBlock
@@ -38,6 +39,7 @@
                            Foreground="{DynamicResource SecondaryTextBrush}"
                            FontWeight="SemiBold"
                            Text="{Binding WaitingConnectionText, StringFormat=\{0\}}"
+                           b:LiveRegion.Announce="True"
                            TextWrapping="Wrap"
                            TextAlignment="Center" />
             </StackPanel>
@@ -48,6 +50,7 @@
                      Height="38"
                      Padding="34,0,8,0"
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="{x:Static lang:Resources.Search}"
                      b:FocusBinding.IsFocused="true" />
 
             <TextBlock Grid.Row="0"
@@ -72,6 +75,7 @@
                 Grid.Row="1"
                 Margin="0,12,0,0"
                 IsTabStop="False"
+                AutomationProperties.Name="{x:Static lang:Resources.AccessibleOrganisations}"
                 Visibility="{Binding Searching, Converter={StaticResource BooleanToVisibilityConverter}}"
                 ItemContainerStyle="{DynamicResource ListBoxItemStyle}"
                 ItemsSource="{Binding Institutions.Result}"

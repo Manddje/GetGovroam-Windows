@@ -27,6 +27,7 @@
     <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#004B66" />
     <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SelectionBrush" Color="#DDEBF2" />
+    <SolidColorBrush x:Key="SelectionTextBrush" Color="#1B1D21" />
     <SolidColorBrush x:Key="SecondaryBrush" Color="#C9DCEB" />
 
     <!-- Hover and pressed state of everything that is not the main button -->

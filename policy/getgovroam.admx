@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Administrative template for getgovroam, for Group Policy (Active Directory) and Intune. See doc/Deployment.md -->
-<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.2" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <policyNamespaces>
     <target prefix="getgovroam" namespace="getgovroam.Policies" />
   </policyNamespaces>
-  <resources minRequiredRevision="1.1" />
+  <resources minRequiredRevision="1.2" />
   <supportedOn>
     <definitions>
       <definition name="SUPPORTED_4_2" displayName="$(string.SUPPORTED_4_2)" />
@@ -86,6 +86,43 @@
       <disabledValue>
         <decimal value="0" />
       </disabledValue>
+    </policy>
+    <policy name="AutoStart" class="Both" displayName="$(string.AutoStart)" explainText="$(string.AutoStart_Explain)" key="Software\Policies\getgovroam" valueName="AutoStart">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="DisableEapConfigFile" class="Both" displayName="$(string.DisableEapConfigFile)" explainText="$(string.DisableEapConfigFile_Explain)" key="Software\Policies\getgovroam" valueName="DisableEapConfigFile">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="HideRemoveOptions" class="Both" displayName="$(string.HideRemoveOptions)" explainText="$(string.HideRemoveOptions_Explain)" key="Software\Policies\getgovroam" valueName="HideRemoveOptions">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
+    <policy name="HelpUrl" class="Both" displayName="$(string.HelpUrl)" explainText="$(string.HelpUrl_Explain)" presentation="$(presentation.HelpUrl)" key="Software\Policies\getgovroam">
+      <parentCategory ref="getgovroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <elements>
+        <text id="HelpUrl" valueName="HelpUrl" required="true" maxLength="1024" />
+      </elements>
     </policy>
   </policies>
 </policyDefinitions>

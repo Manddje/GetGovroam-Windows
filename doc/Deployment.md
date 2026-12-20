@@ -44,6 +44,10 @@ Settings are registry values. They are read from these keys, the first one that 
 | `InstitutionId` | String | Id of your organisation in the discovery. The user does not have to search for the organisation; the app goes straight to the profile or the login. |
 | `ProfileId` | String | Id of the profile to use. Only needed when the organisation has more than one profile; without it the user chooses. |
 | `EmbeddedLogin` | DWORD | `1` = show the login page in a window of the app instead of in the web browser, see [Single sign-on](#3-single-sign-on). |
+| `AutoStart` | DWORD | `1` = show the app at logon to a user who has no network configuration yet. Needs `InstitutionId` and the installation with the `.msi`, see [Single sign-on](#3-single-sign-on). |
+| `DisableEapConfigFile` | DWORD | `1` = the user cannot configure a network from an `.eap-config` file: the menu item is hidden and a file opened with the app is ignored. |
+| `HideRemoveOptions` | DWORD | `1` = the menu does not show *Remove profile*, *Remove root certificates* and *Uninstall*. The options for administrators, like `/cleanup` and `/uninstall`, keep working. |
+| `HelpUrl` | String | The `http(s)` address that *Help* in the menu opens, for example the page of your own helpdesk, instead of the help of getgovroam. |
 | `DisableAutoUpdate` | DWORD | `1` = never check for or install updates. On when set in any of the keys. Not needed for an installation in Program Files. |
 | `UpdateSource` | String | Where the app looks for updates: `off`, `website` (getgovroam.nl), `github` (the releases of the app on GitHub, the default) or `custom`. Only read from `HKEY_LOCAL_MACHINE`, see [Updates](#updates). |
 | `UpdateUrl` | String | The `https` address of your own update server, for `UpdateSource` = `custom`. Only read from `HKEY_LOCAL_MACHINE`. |
@@ -127,12 +131,18 @@ With another identity provider the user logs in as usual, in the window.
 * The window shows the name of the server the user is on in its title, and only opens `https` pages.
 * The server may ask the user to approve the request; that remains one click.
 
-To have the app start by itself, build the package with `--autostart` (see [MSI Creator](MSICreator.md)).
+To have the app start by itself, turn on the setting `AutoStart`.
 At logon the app then shows itself when `InstitutionId` is set and the user has no network configuration yet,
 and does nothing otherwise. Together with `EmbeddedLogin` a new user gets the app at the first logon, is logged in,
 and is connected without pressing a button in the app (see [What the user does](#4-what-the-user-does)).
-The same can be done without the package option with a value in
-`HKLM\Software\Microsoft\Windows\CurrentVersion\Run`: `"C:\Program Files\getgovroam\getgovroam.exe" /autoconfigure`.
+
+The `.msi` makes this possible: it has Windows run `"C:\Program Files\getgovroam\getgovroam.exe" /autostart`
+at every logon (a value in `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`), which ends right away unless
+`AutoStart` is on. A package that is built with `--autostart` (see [MSI Creator](MSICreator.md)) runs `/autoconfigure`
+instead, which does not look at the setting: use that when you cannot deploy settings.
+
+The app shows one window per user. When it is started while it is running, for example at logon and again
+by the user, the window that is there comes to the front.
 
 ## 4. What the user does
 

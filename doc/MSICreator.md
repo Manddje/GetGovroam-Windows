@@ -11,7 +11,7 @@ App.MsiCreator.exe create -t <installer.json> -e <executable> [-p <platform>] [-
 | --- | --- |
 | `-t`, `--template` | Installer template, see `App.MsiCreator\Templates` (geteduroam, getgovroam) |
 | `-e`, `--exe` | The executable to package, for example `getgovroam.exe` |
-| `-a`, `--autostart` | Start the app at logon with `/autoconfigure`: it only shows itself when an organisation is set by policy and the user has no network configuration yet |
+| `-a`, `--autostart` | Start the app at logon with `/autoconfigure`: it shows itself when an organisation is set by policy and the user has no network configuration yet. Without this option the package runs `/autostart` at logon, which does the same only when the administrator turned on the setting `AutoStart` |
 | `-p`, `--platform` | `x64` (default), `arm64` or `x86`; must match the Windows the package is meant for |
 
 From the root of the repository, after building the solution, the script does the same and finds the WiX tools itself:

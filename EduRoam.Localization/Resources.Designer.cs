@@ -1847,5 +1847,68 @@ namespace EduRoam.Localization {
                 return ResourceManager.GetString("AppCommandLineHelpFlagsStatus", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Menu.
+        /// </summary>
+        public static string AccessibleMenu {
+            get {
+                return ResourceManager.GetString("AccessibleMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to More options.
+        /// </summary>
+        public static string AccessibleMoreOptions {
+            get {
+                return ResourceManager.GetString("AccessibleMoreOptions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close this notification.
+        /// </summary>
+        public static string AccessibleDismiss {
+            get {
+                return ResourceManager.GetString("AccessibleDismiss", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Organisations.
+        /// </summary>
+        public static string AccessibleOrganisations {
+            get {
+                return ResourceManager.GetString("AccessibleOrganisations", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Profiles.
+        /// </summary>
+        public static string AccessibleProfiles {
+            get {
+                return ResourceManager.GetString("AccessibleProfiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installed.
+        /// </summary>
+        public static string ButtonInstalled {
+            get {
+                return ResourceManager.GetString("ButtonInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to /autostart  The same, but only when the administrator turned on the setting AutoStart. The installer runs this at logon.
+        /// </summary>
+        public static string AppCommandLineHelpFlagsAutoStart {
+            get {
+                return ResourceManager.GetString("AppCommandLineHelpFlagsAutoStart", resourceCulture);
+            }
+        }
     }
 }

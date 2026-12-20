@@ -32,6 +32,7 @@
                     Height="34"
                     VerticalAlignment="Center"                    
                     Command="{Binding InstallCommand}"
+                    AutomationProperties.HelpText="{Binding Text}"
                     IsEnabled="{Binding IsInstalled, Converter={StaticResource InverseBooleanConverter}}"
                     Style="{DynamicResource InstallButtonStyle}" />
             </Grid>

@@ -208,7 +208,11 @@ namespace App.Library.Install
         /// </summary>
         /// <param name="shutdownAction">a action which will shut down the application in the way you want, recieves true on successfull uninstall</param>
         /// <returns>Whether removing succeeded, same value as was passed to shutdownAction</returns>
-        public bool EnsureIsUserUninstalled()
+        /// <param name="beforeRemovingFile">
+        /// Called when everything but the application itself is removed. The last moment to show something:
+        /// after it the application is removed, and has to end before that can be completed
+        /// </param>
+        public bool EnsureIsUserUninstalled(System.Action? beforeRemovingFile = null)
         {
             if (!this.IsGloballyInstalled) try
             {
@@ -224,6 +228,8 @@ namespace App.Library.Install
             this.SetStartMenuEntry(false);
             this.SetScheduledTask(false); // TODO fix scheduled task for global installation if global installed
             this.SetFileAssociationRegistered(false);
+
+            beforeRemovingFile?.Invoke();
 
             if (this.DeleteFromUserLocal())
             {
@@ -694,6 +700,9 @@ namespace App.Library.Install
 
         public void StartApplicationFromInstallLocation()
         {
+            // The process that is started takes over the window from this one, which ends
+            SingleInstance.Release();
+
             Process.Start(this.IsGloballyInstalled ? this.GlobalInstallExePath : this.UserInstallExePath);
         }
 

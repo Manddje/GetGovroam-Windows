@@ -28,8 +28,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `/status [file]` tells with its exit code whether the network of the user is configured, the certificate is valid and the renewal works, and saves the details as JSON. With a detection and a remediation script for Intune Remediations in the folder intune, also in a release as `getgovroam-intune.zip`. See doc/Deployment.md
 * The user is told right away, at most once a day, when the certificate cannot be renewed without logging in again; the start page says so too
 * The version is set in one place, Directory.Build.props
+* Accessibility: buttons with only an icon, inputs, lists and logos have a name for screen readers, status texts and notifications are announced when they change, the app follows the high contrast colors of Windows, and it stays sharp on screens with different scaling (per-monitor DPI awareness)
+* Registry settings (also in the administrative templates) `AutoStart`, `DisableEapConfigFile`, `HideRemoveOptions` and `HelpUrl`: show the app at logon, do not allow configuration files, hide the menu items that remove the configuration, and open the help page of your own helpdesk
+* `/autostart`, which the `.msi` runs at logon: shows the app like `/autoconfigure`, but only when the setting `AutoStart` is on. Starting at logon no longer needs a package of its own
+* The automated build installs the x64 installer over the latest published release, checks what it leaves on the computer and how the app starts (job `test-x64`); unit tests for the command line and for the administrative templates against the settings the app reads
+* A release gets a file with the SHA-256 checksums of its files
+* CodeQL code scanning and Dependabot updates for the NuGet packages and the GitHub Actions
 
 ### Changed
+* The app shows one window per user: started while it is running, it brings the window that is there to the front instead of opening a second one
+* The message that the app is uninstalled is shown by the app itself, no longer by `mshta` with VBScript, which is often blocked on managed computers and is being removed from Windows
 * getgovroam looks for updates in the releases of this repository on GitHub instead of on getgovroam.nl, and only a signed release is offered. An installation in Program Files does not ask for updates at all
 * The renewal of the certificate tries again after 30 seconds, 2 and 5 minutes when the server cannot be reached, also runs at logon, and tells a refusal of the server (the user has to log in again) from a server that cannot be reached. A server that sends no new refresh token no longer makes the app forget the current one
 * With the organisation set by the administrator (`InstitutionId`) the app goes to the login by itself for a user without a network configuration, and installs the certificates without a click per certificate

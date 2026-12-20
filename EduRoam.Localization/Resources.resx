@@ -734,4 +734,25 @@ return to the app.</value>
   <data name="AppCommandLineHelpFlagsStatus" xml:space="preserve">
     <value>Check the network configuration of the current user. The exit code tells the result: 0 is in order, 10 not configured, 11 expires soon, 12 expired, 13 log in again, 14 Wi-Fi profile missing. With a file name the details are saved as JSON</value>
   </data>
+  <data name="AccessibleMenu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="AccessibleMoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="AccessibleDismiss" xml:space="preserve">
+    <value>Close this notification</value>
+  </data>
+  <data name="AccessibleOrganisations" xml:space="preserve">
+    <value>Organisations</value>
+  </data>
+  <data name="AccessibleProfiles" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="ButtonInstalled" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="AppCommandLineHelpFlagsAutoStart" xml:space="preserve">
+    <value>/autostart  The same, but only when the administrator turned on the setting AutoStart. The installer runs this at logon</value>
+  </data>
 </root>
