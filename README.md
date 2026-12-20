@@ -98,8 +98,11 @@ as the artifact `windows-app`. Start the workflow manually with the option *auto
 that start the app at logon.
 
 When a release is published on GitHub, the same build runs for the tag of the release and adds the applications,
-the installers, the Intune packages and the policy templates to the release. The tag has to be the version in `Directory.Build.props`,
-with or without a `v` in front (`4.2.6` or `v4.2.6`), otherwise the build stops.
+the installers, the Intune packages and the policy templates to the release. The packages get the version
+of the tag, with or without a `v` in front (`4.2.7` or `v4.2.7`), whatever the version in `Directory.Build.props` is.
+The files of a release have that version in their name as well: `getgovroam-4.2.7.msi`, `getgovroam-4.2.7-arm64.msi`.
+Inside an `.intunewin` the installer keeps its name without the version (`getgovroam.msi`), so the install command
+in Intune stays the same for every release.
 
 The build signs the executables and installers when these repository secrets are set:
 
