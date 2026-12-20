@@ -41,7 +41,8 @@ namespace App.Library.ViewModels
 
         public override bool ShowNavigateNext => false;
 
-        public override bool ShowLogo => true;
+        // The page shows the image of the application itself
+        public override bool ShowLogo => false;
 
         public bool ShowProfileStatus => this.status.ActiveProfile;
 

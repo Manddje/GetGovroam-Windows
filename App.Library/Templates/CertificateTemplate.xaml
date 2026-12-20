@@ -26,6 +26,7 @@
                 Text="{x:Static lang:Resources.CertificateTitleStart}"
                 TextAlignment="Center"
                 FontSize="{StaticResource Font.Large}"
+                FontWeight="SemiBold"
                 Visibility="{Binding AllCertificatesAreInstalled, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
                 TextWrapping="Wrap"/>
 
@@ -35,12 +36,13 @@
                 Text="{x:Static lang:Resources.CertificateTitleInstalled}"
                 TextAlignment="Center"
                 FontSize="{StaticResource Font.Large}"
+                FontWeight="SemiBold"
                 Visibility="{Binding AllCertificatesAreInstalled, Converter={StaticResource BooleanToVisibilityConverter}}"
                 TextWrapping="Wrap"/>
             
             <ScrollViewer
                 Grid.Row="1"
-                Margin="20,0,0,0"
+                Margin="0"
                 VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding Installers}"
                               ItemTemplateSelector="{StaticResource LocalDataTemplateSelector}" >

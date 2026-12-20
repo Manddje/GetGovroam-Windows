@@ -12,6 +12,7 @@
                     x:Name="tbTitle"
                     Margin="5"
                     FontSize="{StaticResource Font.Large}"
+                    FontWeight="SemiBold"
                     Text="{x:Static lang:Resources.RedirectTitle}"
                     TextAlignment="Center"
                     TextWrapping="Wrap" />

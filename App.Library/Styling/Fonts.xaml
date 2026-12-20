@@ -1,13 +1,11 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:local="clr-namespace:App.Library"
-                    xmlns:shell="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:clr="clr-namespace:System;assembly=mscorlib">
 
     <FontFamily x:Key="Default">Segoe UI</FontFamily>
 
     <clr:Double x:Key="Font.Default">14</clr:Double>
-    <clr:Double x:Key="Font.Small">8</clr:Double>
-    <clr:Double x:Key="Font.Large">24</clr:Double>
+    <clr:Double x:Key="Font.Small">11</clr:Double>
+    <clr:Double x:Key="Font.Large">22</clr:Double>
 
 </ResourceDictionary>

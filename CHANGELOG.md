@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The version is set in one place, Directory.Build.props
 
 ### Changed
+* A contemporary look for the interface: rounded buttons, inputs and lists with hover, pressed and focus states, labels above the inputs, a menu and scroll bars in the same style. The colors are set per app in its `Styling.xaml`
+* The automated build saves screenshots of the app (artifact `screenshots`), to review a change of the interface
 * An update is only installed when it is downloaded over https and signed by the same publisher
 * Only https is accepted for profiles, tokens and login pages
 * The refresh token is stored encrypted (DPAPI); existing tokens are converted

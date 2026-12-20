@@ -1,13 +1,46 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" 
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:local="clr-namespace:App.Library"
-                    xmlns:shell="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:clr="clr-namespace:System;assembly=mscorlib">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <SolidColorBrush x:Key="BackgroundBrush" Color="#EBF2F7" />
-    
+    <!--
+        The colors of the interface. An application can replace any of them in its own Styling.xaml,
+        which is why they are used as DynamicResource everywhere.
+    -->
+
+    <!-- Window and surfaces (inputs, lists, cards, menus) -->
+    <!-- The window is white like the title bar that Windows draws around its buttons -->
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SubtleBrush" Color="#F3F5F8" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#D1D5DB" />
+    <SolidColorBrush x:Key="ControlBorderHoverBrush" Color="#9CA3AF" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#E5E7EB" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="TextBrush" Color="#1B1D21" />
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#5B616B" />
+    <SolidColorBrush x:Key="DisabledTextBrush" Color="#9CA3AF" />
+    <SolidColorBrush x:Key="LinkBrush" Color="#005FB8" />
+
+    <!-- The accent color: the main button, focus and selection -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="#00698F" />
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#005A7B" />
+    <SolidColorBrush x:Key="PrimaryPressedBrush" Color="#004B66" />
+    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SelectionBrush" Color="#DDEBF2" />
     <SolidColorBrush x:Key="SecondaryBrush" Color="#C9DCEB" />
-    <SolidColorBrush x:Key="RedBrush" Color="#D00000" />
+
+    <!-- Hover and pressed state of everything that is not the main button -->
+    <SolidColorBrush x:Key="SubtleHoverBrush" Color="#0F000000" />
+    <SolidColorBrush x:Key="SubtlePressedBrush" Color="#1A000000" />
+    <SolidColorBrush x:Key="DisabledBrush" Color="#E5E7EB" />
+
+    <!-- Destructive or urgent actions -->
+    <SolidColorBrush x:Key="RedBrush" Color="#C42B1C" />
+    <SolidColorBrush x:Key="RedHoverBrush" Color="#A92517" />
+    <SolidColorBrush x:Key="RedPressedBrush" Color="#8E1F13" />
+
+    <!-- The notification bar at the top of the window -->
+    <SolidColorBrush x:Key="NotificationBrush" Color="#FFF4CE" />
+    <SolidColorBrush x:Key="NotificationBorderBrush" Color="#F0DFA0" />
 
 </ResourceDictionary>
