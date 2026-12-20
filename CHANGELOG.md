@@ -34,9 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `/autostart`, which the `.msi` runs at logon: shows the app like `/autoconfigure`, but only when the setting `AutoStart` is on. Starting at logon no longer needs a package of its own
 * The automated build installs the x64 installer over the latest published release, checks what it leaves on the computer and how the app starts (job `test-x64`); unit tests for the command line and for the administrative templates against the settings the app reads
 * A release gets a file with the SHA-256 checksums of its files
+* The private key of the client certificate is kept in the TPM when the computer has one that takes the key and signs correctly with it; otherwise it is kept by Windows on disk as before. `/status` (`keyProtection`), the diagnostics file and the log tell where the key is. A user that is already configured gets the key in the TPM with the next renewal
 * CodeQL code scanning and Dependabot updates for the NuGet packages and the GitHub Actions
 
 ### Changed
+* Reading the client certificate no longer leaves a copy of its private key behind in Windows each time; only the certificate that is installed keeps its key. A key in the TPM is removed with its certificate
 * The app shows one window per user: started while it is running, it brings the window that is there to the front instead of opening a second one
 * The message that the app is uninstalled is shown by the app itself, no longer by `mshta` with VBScript, which is often blocked on managed computers and is being removed from Windows
 * getgovroam looks for updates in the releases of this repository on GitHub instead of on getgovroam.nl, and only a signed release is offered. An installation in Program Files does not ask for updates at all

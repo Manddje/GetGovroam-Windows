@@ -69,12 +69,52 @@ namespace EduRoam.Connect
                 {
                     ConnectLog.Logger.LogInformation("Client certificate {Subject} ({Thumbprint}), valid from {NotBefore:yyyy-MM-dd HH:mm} until {NotAfter:yyyy-MM-dd HH:mm}",
                         clientCert.Subject, clientCert.Thumbprint, clientCert.NotBefore, clientCert.NotAfter);
-                    CertificateStore.InstallCertificate(clientCert, CertificateStore.UserCertStoreName, CertificateStore.UserCertStoreLocation);
-                    CertificateStore.InstallCertificate(clientCert, CertificateStore.UserCertStoreName, CertificateStore.CertStoreLocation);
+                    this.InstallClientCertificate(clientCert);
                 }
             }
 
             this.hasInstalledCertificates = true;
+        }
+
+        /// <summary>
+        /// Installs the client certificate of the user with its private key: in the TPM when the
+        /// computer has one that can keep it, otherwise kept by Windows on disk
+        /// </summary>
+        private void InstallClientCertificate(System.Security.Cryptography.X509Certificates.X509Certificate2 clientCert)
+        {
+            var storeName = CertificateStore.UserCertStoreName;
+            var storeLocation = CertificateStore.UserCertStoreLocation;
+
+            if (CertificateStore.IsCertificateInstalled(clientCert, storeName, storeLocation))
+            {
+                // It keeps the key it was installed with
+                CertificateStore.InstallCertificate(clientCert, storeName, storeLocation);
+                return;
+            }
+
+            using var inPlatform = PlatformKey.TryCreateCertificate(
+                Convert.FromBase64String(this.AuthMethod.ClientCertificate!),
+                this.AuthMethod.ClientCertificatePassphrase);
+
+            if (inPlatform != null)
+            {
+                try
+                {
+                    CertificateStore.InstallCertificate(inPlatform, storeName, storeLocation);
+                    return;
+                }
+                catch
+                {
+                    PlatformKey.DeleteKeyOf(inPlatform);
+                    throw;
+                }
+            }
+
+            using var onDisk = this.AuthMethod.ClientCertificateAsX509Certificate2(persistKey: true);
+            if (onDisk != null)
+            {
+                CertificateStore.InstallCertificate(onDisk, storeName, storeLocation);
+            }
         }
 
         /// <summary>

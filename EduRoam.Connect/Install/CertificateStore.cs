@@ -155,7 +155,16 @@ namespace EduRoam.Connect.Install
             }
 
             // if we're still able to find it, then it probably wasn't removed.
-            return !IsCertificateInstalled(cert, storeName, storeLocation);
+            var removed = !IsCertificateInstalled(cert, storeName, storeLocation);
+
+            if (removed && storeName == UserCertStoreName)
+            {
+                // Windows keeps the key of a certificate that is removed. A key this application
+                // stored in the TPM is of no use without its certificate.
+                PlatformKey.DeleteKeyOf(cert);
+            }
+
+            return removed;
             // TODO: ^ might cause false negatives in the case where the cert came from LOCAL MACHINE, more testing needed
         }
 
@@ -262,6 +271,33 @@ namespace EduRoam.Connect.Install
             }
 
             return all_removed;
+        }
+
+        /// <summary>
+        /// Where the private key of the client certificate of the user is kept
+        /// </summary>
+        /// <returns>
+        /// "tpm" when it cannot leave this computer, "software" when Windows keeps it on disk,
+        /// null when there is no client certificate (with a key) installed by the application
+        /// </returns>
+        public static string? ClientKeyProtection()
+        {
+            try
+            {
+                var newest = EnumerateInstalledCertificates()
+                    .Where(found => found.installedCert.StoreName == UserCertStoreName)
+                    .OrderByDescending(found => found.installedCert.NotAfter)
+                    .Select(found => found.cert)
+                    .FirstOrDefault();
+
+                return newest == null || !newest.HasPrivateKey
+                    ? null
+                    : PlatformKey.IsInPlatform(newest) ? "tpm" : "software";
+            }
+            catch (CryptographicException)
+            {
+                return null;
+            }
         }
 
         public static bool CertificateIsRootCA(X509Certificate2? cert)
