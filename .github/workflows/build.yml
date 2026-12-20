@@ -378,8 +378,12 @@ jobs:
             $taskName = 'Profile autorefresh'
 
             $null = Get-ExitCode (Resolve-Path "artifacts\$app.exe").Path '/install /silent'
-            foreach ($path in $userExe, $userShortcut, $userUninstall, $fileType) {
-              if (-not (Test-Path $path)) { throw "The installation by the user did not create $path" }
+            $missing = @($userExe, $userShortcut, $userUninstall, $fileType | Where-Object { -not (Test-Path $_) })
+            if ($missing) {
+              Get-ChildItem "$env:LOCALAPPDATA\$app\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 40 }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.Message }
+              throw "The installation by the user did not create: $($missing -join ', ')"
             }
             $null = Register-ScheduledTask -TaskPath $taskPath -TaskName $taskName `
               -Action (New-ScheduledTaskAction -Execute $userExe -Argument '/refresh /silent') `
