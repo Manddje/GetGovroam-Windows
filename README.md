@@ -6,8 +6,8 @@ at `https://getgovroam.nl/v3/discovery.json`.
 
 Only wireless networks are configured; wired 802.1X is not supported.
 
-The code is based on [geteduroam for Windows](https://github.com/geteduroam/windows-app), and still builds
-the geteduroam app next to getgovroam, see [geteduroam](#geteduroam).
+The code is based on [geteduroam for Windows](https://github.com/geteduroam/windows-app) and still contains
+the geteduroam app, which is not released from this repository. See [geteduroam](#geteduroam).
 
 ## Contents
 
@@ -149,9 +149,11 @@ A new policy setting needs `App.Library/Utility/Policy.cs`, both `.admx` files, 
 
 This repository started as a copy of geteduroam for Windows, and geteduroam is still built from the same code:
 only the branding in `Eduroam.App` differs (name, logos, and the discovery at `https://discovery.eduroam.app/v3/discovery.json`).
-Everything in this document also holds for geteduroam, with `geteduroam` in place of `getgovroam` in file names,
-folders and registry keys. The automated build creates the geteduroam files as well and adds them to a release,
-and something that exists per app (installer template, Intune package, policy template) is made for both apps.
+It is kept so changes can be exchanged with the original project.
+
+The automated build compiles geteduroam with the rest of the solution, but only packages, tests and releases getgovroam.
+Everything in this document also holds for a geteduroam you build yourself, with `geteduroam` in place of `getgovroam`
+in file names, folders and registry keys. Keep what exists per app (installer template, policy template) in step for both apps.
 
 ## Building
 
@@ -213,10 +215,10 @@ The version of the applications is set in one place: `Directory.Build.props`. A 
 Every push to a branch is built on Windows by GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)):
 
 1. The solution is built for x64 and for ARM64 and the unit tests are run.
-2. The apps are checked: each writes its diagnostics file, and each executable has the right platform.
+2. The app is checked: it writes its diagnostics file, and each executable has the right platform.
 3. The installers, their Intune packages and the policy templates are created.
    Everything is attached to the run as the artifact `windows-app`.
-4. The ARM64 installers are installed on a Windows on ARM machine of GitHub, where the apps are started
+4. The ARM64 installers are installed on a Windows on ARM machine of GitHub, where the app is started
    and uninstalled again (job `test-arm64`).
 
 Start the workflow manually with the option *autostart* for installers that start the app at logon.

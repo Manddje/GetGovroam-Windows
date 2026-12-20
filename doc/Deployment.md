@@ -1,7 +1,8 @@
 # Managed deployment (Intune, Group Policy)
 
-This describes how to offer geteduroam or getgovroam to the users of managed Windows computers.
-The examples use getgovroam; for geteduroam replace `getgovroam` by `geteduroam`.
+This describes how to offer getgovroam to the users of managed Windows computers.
+The same holds for a geteduroam you build yourself from this code, with `geteduroam` in place of `getgovroam`;
+the automated build and the releases only have getgovroam.
 
 ## 1. Build and package
 
