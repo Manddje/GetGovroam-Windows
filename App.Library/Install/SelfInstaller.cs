@@ -412,7 +412,12 @@ namespace App.Library.Install
 
         public bool SetUserInstalledState(bool installed)
         {
-            var installedAppsRegKey = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", true);
+            // The key does not exist in a profile in which no application was installed for the user before
+            var installedAppsRegKey = Registry.CurrentUser.CreateSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
+            if (installedAppsRegKey == null)
+            {
+                return false;
+            }
             var applicationRegKey = installedAppsRegKey.CreateSubKey(this.applicationIdentifier);
 
             // According to StackOverflow, this is impossible. But we've had multiple reports of it happening.
@@ -442,7 +447,7 @@ namespace App.Library.Install
                 }
                 else
                 {
-                    installedAppsRegKey.DeleteSubKeyTree(this.applicationIdentifier);
+                    installedAppsRegKey.DeleteSubKeyTree(this.applicationIdentifier, throwOnMissingSubKey: false);
                 }
 
                 return true;

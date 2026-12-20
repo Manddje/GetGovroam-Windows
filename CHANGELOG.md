@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Updated NuGet packages (Microsoft.Extensions 10, System.CommandLine 2.0, CommunityToolkit notifications)
 
 ### Fixed
+* Crash when a user installs the app in a Windows profile in which no app was installed for the user before
 * Crash when the login is refused or cancelled in the browser
 * Crash in the certificate notification when no expiry date is known
 * File association and uninstall command with a space in the path
