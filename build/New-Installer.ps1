@@ -2,8 +2,15 @@
 .SYNOPSIS
     Creates the .msi of an application from an already built (and signed) executable.
 
+.DESCRIPTION
+    The package for x64 is <app>.msi, for another platform it is <app>-<platform>.msi.
+    The executable has to be built for the same platform.
+
 .EXAMPLE
     build\New-Installer.ps1 -App getgovroam -Exe Govroam.App\bin\x64\Release\net48\getgovroam.exe -Output artifacts
+
+.EXAMPLE
+    build\New-Installer.ps1 -App getgovroam -Exe Govroam.App\bin\ARM64\Release\net48\getgovroam.exe -Platform arm64 -Output artifacts
 #>
 param(
     [Parameter(Mandatory)] [ValidateSet('geteduroam', 'getgovroam')] [string] $App,
@@ -35,6 +42,8 @@ if (-not $env:WIXSHARP_WIXDIR) {
 
 $exePath = (Resolve-Path $Exe).Path
 $outputPath = (New-Item -ItemType Directory -Force $Output).FullName
+$name = if ($Platform -eq 'x64') { "$App.msi" } else { "$App-$Platform.msi" }
+$result = Join-Path $outputPath $name
 $arguments = @('create', '-t', "$App-installer.json", '-e', $exePath, '-p', $Platform)
 if ($AutoStart) {
     $arguments += '--autostart'
@@ -49,10 +58,10 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$App.msi")) {
         throw "Creating $App.msi failed"
     }
-    Move-Item "$App.msi" (Join-Path $outputPath "$App.msi") -Force
+    Move-Item "$App.msi" $result -Force
 }
 finally {
     Pop-Location
 }
 
-Write-Host "Created $(Join-Path $outputPath "$App.msi")"
+Write-Host "Created $result"

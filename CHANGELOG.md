@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * `/autoconfigure` and the `--autostart` option of the MSI creator start the app at logon for users that are not configured yet
 * `/cleanup` removes the Wi-Fi profile, certificates and scheduled task of the user
 * The apps and the CLI can also be built for .NET 10
+* The automated build also creates the apps, installers and Intune packages for Windows on ARM (`-arm64`), and tests them on Windows on ARM
 
 * Automated build (GitHub Actions) with unit tests, installers and optional signing
 * The packages are added to a release when it is published on GitHub

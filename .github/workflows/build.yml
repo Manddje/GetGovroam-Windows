@@ -46,7 +46,13 @@ jobs:
           }
 
       - name: Build
-        run: dotnet build EduroamApp.sln -c Release -p:Platform=x64
+        shell: pwsh
+        run: |
+          # x64 is tested below; ARM64 is the same code with another platform in the executables
+          foreach ($platform in 'x64', 'ARM64') {
+            dotnet build EduroamApp.sln -c Release -p:Platform=$platform
+            if ($LASTEXITCODE -ne 0) { throw "The build for $platform failed" }
+          }
 
       - name: Test
         run: dotnet test test/EduRoam.Connect.Tests -c Release --no-build --logger "trx;LogFileName=tests.trx" --results-directory artifacts/tests
@@ -54,24 +60,38 @@ jobs:
       - name: Collect and sign the applications
         shell: pwsh
         run: |
+          # Inside an installer the application has the same name on every platform,
+          # so the executables are signed and packaged from a folder per platform
+          foreach ($platform in 'x64', 'arm64') {
+            New-Item -ItemType Directory -Force staging\$platform | Out-Null
+            Copy-Item Govroam.App\bin\$platform\Release\net48\getgovroam.exe staging\$platform
+            Copy-Item Eduroam.App\bin\$platform\Release\net48\geteduroam.exe staging\$platform
+          }
+          build\Sign.ps1 -Path (Get-ChildItem staging -Recurse -Filter *.exe).FullName
+
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          Copy-Item Govroam.App\bin\x64\Release\net48\getgovroam.exe artifacts
-          Copy-Item Eduroam.App\bin\x64\Release\net48\geteduroam.exe artifacts
-          build\Sign.ps1 -Path artifacts\getgovroam.exe, artifacts\geteduroam.exe
+          Copy-Item staging\x64\*.exe artifacts
+          Get-ChildItem staging\arm64 -Filter *.exe | ForEach-Object {
+            Copy-Item $_.FullName "artifacts\$($_.BaseName)-arm64.exe"
+          }
 
       - name: Create and sign the installers
         shell: pwsh
         run: |
           $autoStart = '${{ inputs.autostart }}' -eq 'true'
-          build\New-Installer.ps1 -App getgovroam -Exe artifacts\getgovroam.exe -Output artifacts -AutoStart:$autoStart
-          build\New-Installer.ps1 -App geteduroam -Exe artifacts\geteduroam.exe -Output artifacts -AutoStart:$autoStart
-          build\Sign.ps1 -Path artifacts\getgovroam.msi, artifacts\geteduroam.msi
+          foreach ($platform in 'x64', 'arm64') {
+            foreach ($app in 'getgovroam', 'geteduroam') {
+              build\New-Installer.ps1 -App $app -Exe staging\$platform\$app.exe -Platform $platform -Output artifacts -AutoStart:$autoStart
+            }
+          }
+          build\Sign.ps1 -Path (Get-ChildItem artifacts -Filter *.msi).FullName
 
       - name: Create the Intune packages
         shell: pwsh
         run: |
-          build\New-IntunePackage.ps1 -Msi artifacts\getgovroam.msi -Output artifacts
-          build\New-IntunePackage.ps1 -Msi artifacts\geteduroam.msi -Output artifacts
+          Get-ChildItem artifacts -Filter *.msi | ForEach-Object {
+            build\New-IntunePackage.ps1 -Msi $_.FullName -Output artifacts
+          }
 
       - name: Package the policy templates
         shell: pwsh
@@ -93,7 +113,21 @@ jobs:
         run: |
           Get-ChildItem artifacts -File | ForEach-Object {
             $signature = Get-AuthenticodeSignature $_.FullName
-            '{0,-20} {1,10:N0} bytes  version {2}  signature {3}' -f $_.Name, $_.Length, $_.VersionInfo.FileVersion, $signature.Status
+            '{0,-28} {1,10:N0} bytes  version {2}  signature {3}' -f $_.Name, $_.Length, $_.VersionInfo.FileVersion, $signature.Status
+          }
+
+      - name: Check the platform of the applications
+        shell: pwsh
+        run: |
+          # The machine type in the PE header: 0x8664 is x64, 0xAA64 is ARM64
+          foreach ($file in Get-ChildItem artifacts -Filter *.exe) {
+            $bytes = [IO.File]::ReadAllBytes($file.FullName)
+            $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
+            $expected = if ($file.BaseName.EndsWith('-arm64')) { 0xAA64 } else { 0x8664 }
+            '{0,-28} machine 0x{1:X4}' -f $file.Name, $machine
+            if ($machine -ne $expected) {
+              throw ('{0} is built for machine 0x{1:X4}, expected 0x{2:X4}' -f $file.Name, $machine, $expected)
+            }
           }
 
       - uses: actions/upload-artifact@v6
@@ -103,10 +137,53 @@ jobs:
           path: artifacts
           if-no-files-found: error
 
+  test-arm64:
+    # Installs the ARM64 packages on Windows on ARM and starts the applications
+    needs: build
+    runs-on: windows-11-arm
+
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-app
+          path: artifacts
+
+      - name: Install and start the applications
+        shell: pwsh
+        run: |
+          foreach ($app in 'getgovroam', 'geteduroam') {
+            $msi = (Resolve-Path "artifacts\$app-arm64.msi").Path
+            $install = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "Installing $app-arm64.msi failed with exit code $($install.ExitCode)" }
+
+            # The native Program Files folder, where the application recognises a managed installation
+            $exe = "$env:ProgramW6432\$app\$app.exe"
+            if (-not (Test-Path $exe)) {
+              $found = (Get-ChildItem 'C:\Program Files*' -Directory | Get-ChildItem -Filter $app -Directory).FullName
+              throw "$exe is not installed. Folders of $app`: $found"
+            }
+
+            # Without an organisation set by policy there is nothing to configure: the application
+            # starts, finds that out and ends with exit code 1, without showing a window
+            $run = Start-Process $exe -ArgumentList '/autoconfigure' -PassThru
+            if (-not $run.WaitForExit(60000)) { $run.Kill(); throw "$app /autoconfigure did not end" }
+            if ($run.ExitCode -ne 1) { throw ('{0} /autoconfigure ended with exit code 0x{1:X}' -f $app, $run.ExitCode) }
+
+            # The window: the application has to stay running
+            $run = Start-Process $exe -PassThru
+            if ($run.WaitForExit(20000)) { throw ('{0} stopped by itself with exit code 0x{1:X}' -f $app, $run.ExitCode) }
+            $run.Kill()
+            $run.WaitForExit()
+
+            $uninstall = Start-Process msiexec -ArgumentList '/x', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
+            if ($uninstall.ExitCode -ne 0) { throw "Uninstalling $app-arm64.msi failed with exit code $($uninstall.ExitCode)" }
+            "$app-arm64.msi installs, $app.exe starts on $env:PROCESSOR_ARCHITECTURE, and it uninstalls"
+          }
+
   release:
     # Adds the applications, installers, Intune packages and policy templates to the release that was published
     if: github.event_name == 'release'
-    needs: build
+    needs: [build, test-arm64]
     runs-on: ubuntu-latest
     permissions:
       contents: write

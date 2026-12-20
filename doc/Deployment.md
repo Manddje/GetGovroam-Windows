@@ -11,6 +11,13 @@ The examples use getgovroam; for geteduroam replace `getgovroam` by `geteduroam`
 
 The automated build does all three and delivers `getgovroam.intunewin`, see the [README](../README.md).
 
+Computers with an ARM processor (Windows 11 on ARM) need their own package: `getgovroam-arm64.msi` and
+`getgovroam-arm64.intunewin`, which the automated build delivers as well. Use that file name in the commands below.
+The x64 package also installs on these computers, but the app then only tells the user it is the wrong version.
+In Intune, add the two packages as two apps and give each a requirement rule (*Requirements* > *Operating system architecture*:
+x64 for the one, ARM64 for the other), so one group of devices can be assigned to both.
+The packages have the same product, settings and detection rule; never install both on one computer.
+
 | Setting | Value |
 | --- | --- |
 | Install command | `msiexec /i getgovroam.msi /qn` |

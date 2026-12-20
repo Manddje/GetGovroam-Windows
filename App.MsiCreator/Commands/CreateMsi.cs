@@ -48,8 +48,12 @@ namespace App.MsiCreator.Commands
 
         internal static void Create(MsiTemplate appTemplate, FileInfo exePath, Platform platform = Platform.x64, bool autoStart = false)
         {
+            // WixSharp only takes %ProgramFiles% as the native folder for x64,
+            // for ARM64 it has to be told, or the package installs to "Program Files (x86)"
+            var programFiles = platform == Platform.arm64 ? "%ProgramFiles64Folder%" : "%ProgramFiles%";
+
             var project = new Project(appTemplate.AppTitle,
-                          new Dir($"%ProgramFiles%\\{appTemplate.ProgramFolder}",
+                          new Dir($"{programFiles}\\{appTemplate.ProgramFolder}",
                               new WixSharp.File(exePath.FullName,
                                   // Start menu entry for all users, the application
                                   // does not create its own when it is installed by this package
