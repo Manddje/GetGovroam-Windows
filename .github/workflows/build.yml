@@ -137,6 +137,9 @@ jobs:
             $repair = powershell -NoProfile -ExecutionPolicy Bypass -File intune\Repair-NetworkStatus.ps1 -Exe "artifacts\$app.exe"
             "Remediation ($LASTEXITCODE): $repair"
             if ($LASTEXITCODE -ne 1 -or "$repair" -notlike 'Status 10, now 10*') { throw 'The remediation script should report that the network is still not configured' }
+
+            # The exit code 1 of the scripts is what was expected, not the result of this step
+            $global:LASTEXITCODE = 0
           }
 
       - name: Create and sign the installers
