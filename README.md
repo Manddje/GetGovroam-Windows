@@ -6,6 +6,9 @@ at `https://getgovroam.nl/v3/discovery.json`.
 
 Only wireless networks are configured; wired 802.1X is not supported.
 
+The interface names its buttons, inputs and lists for screen readers and announces status texts when they change,
+follows the high contrast colors of Windows and stays sharp on screens with different scaling.
+
 The code is based on [geteduroam for Windows](https://github.com/geteduroam/windows-app) and still contains
 the geteduroam app, which is not released from this repository. See [geteduroam](#geteduroam).
 
@@ -70,6 +73,8 @@ There are two ways to install the app.
 **By the user.** Started from any folder, the app installs itself, after a change to the system has been made,
 to `%LOCALAPPDATA%\getgovroam`. It adds itself to the installed programs,
 registers a scheduled task that renews the client certificate before it expires, and updates itself.
+The task runs twice a day and at logon, and tries again when the server cannot be reached. When only the user can
+solve it, because the stored login is refused, the user gets a notification and the start page of the app says so.
 It looks for updates in the releases of this repository, unless the administrator chose another source or none
 (the settings `UpdateSource` and `DisableAutoUpdate`, see [doc/Deployment.md](doc/Deployment.md)). A release is only
 offered as an update when it is signed, and an update is only installed when it is downloaded over https and signed by the same publisher.
@@ -77,6 +82,12 @@ offered as an update when it is signed, and an update is only installed when it 
 **By the administrator.** The `.msi` installs the app for all users in `%ProgramFiles%\getgovroam` and adds a start menu entry.
 The app recognises this as a managed installation: it does not copy itself to the user profile and does not update itself.
 See [Managed deployment](#managed-deployment).
+
+**From the one to the other.** A user who installed the app themselves does not have to remove it before the `.msi` is deployed.
+The first time the app in Program Files runs for that user, it takes over: the Wi-Fi profile, the certificates and the login stay,
+the scheduled tasks and the `.eap-config` file type are pointed to Program Files, and the app in the profile is removed
+with its start menu entry and its entry in the installed apps. From then on the app does not update itself for that user.
+See [Users who installed the app themselves](doc/Deployment.md#users-who-installed-the-app-themselves).
 
 In both cases every user logs in once in the app; there is no mode that configures the network without the user.
 
@@ -148,18 +159,23 @@ See [chapter 8 of doc/Deployment.md](doc/Deployment.md#8-troubleshooting) for wh
 | `Govroam.App` | The getgovroam app: branding (`Brand.cs`), styling and logos |
 | `Eduroam.App` | The same for the geteduroam app |
 | `Roam.App` | Startup code and project settings shared by the apps |
-| `App.Library` | The WPF user interface, self-installation, updates, policy settings, logging and diagnostics |
-| `App.Settings` | The settings that differ per app |
+| `App.Library` | The WPF user interface and its look (`Styling`), self-installation, updates, policy settings, logging, diagnostics and the status report |
+| `App.Settings` | The settings that differ per app, the names of the policy settings (`PolicyNames.cs`) and the command line options (`AppCommandLine.cs`) |
 | `App.MsiCreator` | Creates the `.msi` for managed deployment, see [doc/MSICreator.md](doc/MSICreator.md) |
 | `EduRoam.CLI` | The command line interface |
 | `EduRoam.Connect` | The logic that talks to the discovery and the login, and that parses the profiles and configures them in Windows |
 | `EduRoam.Localization` | The texts of the apps in all languages |
 | `policy` | The administrative templates (`.admx`, and `.adml` in `en-US` and `nl-NL`) of both apps |
-| `build` | The scripts that sign (`Sign.ps1`) and that create the installer (`New-Installer.ps1`) and the Intune package (`New-IntunePackage.ps1`) |
+| `intune` | The detection and the remediation script for Intune Remediations |
+| `build` | The scripts that sign (`Sign.ps1`), that create the installer (`New-Installer.ps1`) and the Intune package (`New-IntunePackage.ps1`), and that take screenshots of the app (`Get-Screenshots.ps1`) |
 | `test` | The unit tests (`EduRoam.Connect.Tests`) and `.eap-config` files to test with, see [test/Readme.md](test/Readme.md) |
 | `doc` | The documentation and the program flow |
+| `.github` | The workflows of the automated build and of CodeQL, and the settings of Dependabot |
 
-A new policy setting needs `App.Library/Utility/Policy.cs`, both `.admx` files, all `.adml` files and [doc/Deployment.md](doc/Deployment.md).
+A new policy setting needs `App.Settings/PolicyNames.cs`, `App.Library/Utility/Policy.cs`, both `.admx` files, all `.adml` files
+and [doc/Deployment.md](doc/Deployment.md). A unit test fails when the templates and the names in the code differ.
+
+The look of the interface is set in `App.Library/Styling` (colors, buttons, controls); the colors of an app are in its own `Styling\Styling.xaml`.
 
 ## geteduroam
 
@@ -235,11 +251,13 @@ Every push to a branch is built on Windows by GitHub Actions ([.github/workflows
    and each executable has the right platform.
 3. The installers, their Intune packages, the policy templates and the scripts for Intune are created.
    Everything is attached to the run as the artifact `windows-app`.
+   Screenshots of the app are attached as the artifact `screenshots`, to review a change of the interface.
 4. The ARM64 installers are installed on a Windows on ARM machine of GitHub, where the app is started
    and uninstalled again (job `test-arm64`).
 5. The x64 installer is installed over the latest published release, which it has to replace when it is newer and
    must refuse to replace when it is older. What it leaves on the computer is checked, the app is started with and
-   without the settings for the start at logon, a second start has to end by itself, and it is uninstalled (job `test-x64`).
+   without the settings for the start at logon, a second start has to end by itself, an installation by the user has to be
+   taken over by the installed app, and it is uninstalled (job `test-x64`).
 
 The unit tests also check that the administrative templates offer exactly the settings the app reads, in both languages.
 Two other workflows keep the repository healthy: CodeQL looks for security problems in the code and the workflows
