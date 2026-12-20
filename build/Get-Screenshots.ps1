@@ -93,7 +93,7 @@ try {
         Send-Keys $Search -WaitSeconds 6
         Save-Screenshot '3-results'
 
-        # The first organisation in the list, and the page that follows it
+        # The first organisation in the list
         $condition = New-Object System.Windows.Automation.PropertyCondition(
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
         $item = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
@@ -101,12 +101,7 @@ try {
             $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
             Start-Sleep -Seconds 1
             Save-Screenshot '4-selected'
-
-            $next = Find-Button | Where-Object { $_.Current.AutomationId -eq 'Next' } | Select-Object -First 1
-            if ($next -and $next.Current.IsEnabled) {
-                Invoke-Button $next -WaitSeconds 8
-                Save-Screenshot '5-next'
-            }
+            # The page that follows opens the browser to sign in, so the walk ends here
         } else {
             "No organisation was found for '$Search', no screenshots of a selected organisation"
         }
