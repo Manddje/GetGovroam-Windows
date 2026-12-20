@@ -85,12 +85,13 @@ The version of the applications is set in one place: `Directory.Build.props`.
 ### Automated build
 
 Every push is built on Windows by GitHub Actions (`.github/workflows/build.yml`): the solution is built,
-the tests are run and the installers and their Intune packages (`.intunewin`) are created. They are attached to the run
+the tests are run and the installers, their Intune packages (`.intunewin`) and the policy templates
+(`-admx.zip`, see [Deployment](doc/Deployment.md)) are created. They are attached to the run
 as the artifact `windows-app`. Start the workflow manually with the option *autostart* for installers
 that start the app at logon.
 
 When a release is published on GitHub, the same build runs for the tag of the release and adds the applications,
-the installers and the Intune packages to the release. The tag has to be the version in `Directory.Build.props`,
+the installers, the Intune packages and the policy templates to the release. The tag has to be the version in `Directory.Build.props`,
 with or without a `v` in front (`4.2.6` or `v4.2.6`), otherwise the build stops.
 
 The build signs the executables and installers when these repository secrets are set:

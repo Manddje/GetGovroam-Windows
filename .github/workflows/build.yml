@@ -98,6 +98,21 @@ jobs:
           build\New-IntunePackage.ps1 -Msi artifacts\getgovroam.msi -Output artifacts
           build\New-IntunePackage.ps1 -Msi artifacts\geteduroam.msi -Output artifacts
 
+      - name: Package the policy templates
+        shell: pwsh
+        run: |
+          # Per application a zip with the layout of a PolicyDefinitions folder
+          foreach ($app in 'getgovroam', 'geteduroam') {
+            $folder = New-Item -ItemType Directory -Force "artifacts\policy\$app"
+            Copy-Item "policy\$app.admx" $folder
+            foreach ($language in Get-ChildItem policy -Directory) {
+              New-Item -ItemType Directory -Force "$folder\$($language.Name)" | Out-Null
+              Copy-Item "$($language.FullName)\$app.adml" "$folder\$($language.Name)"
+            }
+            Compress-Archive -Path "$folder\*" -DestinationPath "artifacts\$app-admx.zip" -Force
+          }
+          Remove-Item artifacts\policy -Recurse -Force
+
       - name: Show what was built
         shell: pwsh
         run: |
@@ -114,7 +129,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    # Adds the applications, installers and Intune packages to the release that was published
+    # Adds the applications, installers, Intune packages and policy templates to the release that was published
     if: github.event_name == 'release'
     needs: build
     runs-on: ubuntu-latest
@@ -132,4 +147,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" artifacts/*.exe artifacts/*.msi artifacts/*.intunewin --clobber
+        run: gh release upload "$TAG" artifacts/*.exe artifacts/*.msi artifacts/*.intunewin artifacts/*-admx.zip --clobber
