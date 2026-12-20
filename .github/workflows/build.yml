@@ -143,7 +143,10 @@ jobs:
 
             # The native Program Files folder, where the application recognises a managed installation
             $exe = "$env:ProgramW6432\$app\$app.exe"
-            if (-not (Test-Path $exe)) { throw "$exe is not installed" }
+            if (-not (Test-Path $exe)) {
+              $found = (Get-ChildItem 'C:\Program Files*' -Directory | Get-ChildItem -Filter $app -Directory).FullName
+              throw "$exe is not installed. Folders of $app`: $found"
+            }
 
             # Without an organisation set by policy there is nothing to configure: the application
             # starts, finds that out and ends with exit code 1, without showing a window

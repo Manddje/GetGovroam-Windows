@@ -63,11 +63,18 @@ dotnet build EduroamApp.sln -c Release -p:Platform=x64
 creates `Govroam.App\bin\x64\Release\net48\getgovroam.exe` (and likewise `geteduroam.exe`).
 This executable can be run independently from the rest of the solution.
 
+For Windows on ARM, build with `-p:Platform=ARM64`; the executables are then in `bin\ARM64\Release\net48`.
+A computer with an ARM processor needs this build: the x64 build starts there, but tells the user
+it is the wrong version and does not configure the network. The ARM64 build needs Windows 11 on ARM,
+which has .NET Framework 4.8.1 (the first version that runs on ARM64).
+
 For modern .NET as one file without a runtime on the computer:
 
 ```
 dotnet publish Govroam.App -c Release -f net10.0-windows10.0.18362.0 -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
+
+Use `-r win-arm64` for Windows on ARM.
 
 
 ### Tests
@@ -101,6 +108,11 @@ The build signs the executables and installers when these repository secrets are
 Without them the build is not signed. A certificate on a hardware token or in a cloud HSM cannot be
 exported to a `.pfx`; sign by hand as described below, or replace `build\Sign.ps1` by the tool of your signing service.
 The same scripts can be used on your own computer: `build\Sign.ps1` and `build\New-Installer.ps1`.
+
+Everything is built for x64 and for ARM64. The files for ARM64 have `-arm64` in their name
+(`getgovroam-arm64.exe`, `getgovroam-arm64.msi`, `getgovroam-arm64.intunewin`), the files for x64 have no addition.
+The ARM64 packages are installed and the applications are started on a Windows on ARM machine of GitHub (job `test-arm64`);
+a release only gets its packages when that succeeds.
 
 
 ## Signing
