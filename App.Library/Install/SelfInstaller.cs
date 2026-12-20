@@ -8,6 +8,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using EduRoam.Connect.Tasks;
+using App.Library.Utility;
+using Microsoft.Extensions.Logging;
 
 namespace App.Library.Install
 {
@@ -501,14 +503,97 @@ namespace App.Library.Install
                 TryDelete(this.UserStartMenuLnkPath);
             }
         }
+        private const string RefreshTaskName = "Profile autorefresh";
+        private const string NotificationTaskName = "Notification";
+
+        /// <summary>
+        /// The version of the definition of the scheduled tasks. Raised when the definition changes,
+        /// so tasks that were registered by an earlier version of the application are replaced.
+        /// </summary>
+        private static readonly Version ScheduledTaskVersion = new(2, 0);
+
+        private string ScheduledTaskFolder => string.Format("{0}\\{1}\\", this.applicationIdentifier, Environment.UserName);
+
+        /// <summary>
+        /// Registers a scheduled task that starts the application with the arguments, as the current user
+        /// </summary>
+        /// <returns>False when Windows refused the task; the reason is logged</returns>
+        private bool RegisterTask(TaskService service, string name, string arguments, bool atLogon, params int[] hours)
+        {
+            try
+            {
+                var task = service.NewTask();
+                task.Settings.AllowDemandStart = true;
+                task.Settings.StartWhenAvailable = true; // run as soon as possible after a scheduled start is missed
+                task.Settings.DisallowStartIfOnBatteries = false;
+                task.Settings.StopIfGoingOnBatteries = false;
+                task.RegistrationInfo.Version = ScheduledTaskVersion;
+
+                if (this.applicationMetadata.Publisher != null)
+                {
+                    task.RegistrationInfo.Author = this.applicationMetadata.Publisher;
+                }
+
+                task.Actions.Add(new ExecAction(this.InstalledExePath, arguments: arguments));
+
+                foreach (var hour in hours)
+                {
+                    task.Triggers.Add(new DailyTrigger(daysInterval: 1) { StartBoundary = DateTime.Today.AddHours(hour) });
+                }
+
+                if (atLogon)
+                {
+                    using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+
+                    // A moment after the logon of this user, so the network has had time to connect
+                    task.Triggers.Add(new LogonTrigger { UserId = identity.Name, Delay = TimeSpan.FromMinutes(1) });
+                }
+
+                service.RootFolder.RegisterTaskDefinition(name, task);
+                AppLog.Logger.LogInformation("Scheduled task {Task} is registered{AtLogon}", name, atLogon ? ", also at logon" : string.Empty);
+                return true;
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException || e is System.Runtime.InteropServices.COMException || e is ArgumentException || e is IOException)
+            {
+                AppLog.Logger.LogWarning(e, "Windows refused the scheduled task {Task}{AtLogon}", name, atLogon ? " with a trigger at logon" : string.Empty);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Replaces the scheduled tasks of this user when they were registered by an earlier version
+        /// of the application, so an existing installation gets the current triggers.
+        /// Does nothing when the user has no scheduled tasks.
+        /// </summary>
+        public void UpgradeScheduledTask()
+        {
+            try
+            {
+                using var service = new TaskService();
+                using var task = service.GetTask("\\" + this.ScheduledTaskFolder + RefreshTaskName);
+                if (task == null)
+                {
+                    return;
+                }
+
+                var version = task.Definition.RegistrationInfo.Version;
+                if (version == null || version < ScheduledTaskVersion)
+                {
+                    AppLog.Logger.LogInformation("The scheduled tasks are replaced by those of this version");
+                    this.SetScheduledTask(true);
+                }
+            }
+            catch (Exception e)
+            {
+                // Never let a renewal fail on its own schedule
+                AppLog.Logger.LogWarning(e, "The scheduled tasks could not be checked");
+            }
+        }
+
         public void SetScheduledTask(bool installed)
         {
             using var ts = new TaskService();
-            var taskDefinitionName = string.Format(
-                "{0}\\{1}\\", 
-                this.applicationIdentifier,
-                Environment.UserName
-            );
+            var taskDefinitionName = this.ScheduledTaskFolder;
 
             if (installed)
             {
@@ -518,71 +603,27 @@ namespace App.Library.Install
                     return;
                 }
 
-                // Register scheduled task to check for updates
                 Debug.WriteLine("Create scheduled task: " + taskDefinitionName);
-                var task = ts.NewTask();
-                task.Settings.AllowDemandStart = true;
-                task.Settings.StartWhenAvailable = true; // run as soon as possible after a scheduled start is missed
-                task.Settings.DisallowStartIfOnBatteries = false;
 
-                if (this.applicationMetadata.Publisher != null)
+                // Renews the certificate. Twice a day: a check is cheap, it only contacts the server when the
+                // certificate is in the last third of its lifetime, and a missed check runs as soon as possible.
+                // Also at logon, when a computer that was off for a while is most likely to be online;
+                // Windows may refuse a user that trigger, then the task is registered without it.
+                if (!this.RegisterTask(ts, taskDefinitionName + RefreshTaskName, "/refresh /silent", atLogon: true, 0, 12))
                 {
-                    task.RegistrationInfo.Author = this.applicationMetadata.Publisher;
+                    this.RegisterTask(ts, taskDefinitionName + RefreshTaskName, "/refresh /silent", atLogon: false, 0, 12);
                 }
 
-                task.Actions.Add(new ExecAction(this.InstalledExePath, arguments: "/refresh /silent"));
-
-                // Twice a day. A check is cheap: it only contacts the server when the certificate
-                // is in the last third of its lifetime. A missed check runs as soon as possible.
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(0) });
-                task.Triggers.Add(new DailyTrigger(daysInterval: 1)
-                { StartBoundary = DateTime.Today.AddHours(12) });
-
-                try
-                {
-                    ts.RootFolder.RegisterTaskDefinition(taskDefinitionName + "Profile autorefresh", task);
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    // TODO: we were not allowed to create the scheduled task
-                }
-
-                // create a second scheduled task to make toast
-                using var toastService = new TaskService();
-                var toastTask = toastService.NewTask();
-                toastTask.Settings.AllowDemandStart = true;
-                toastTask.Settings.StartWhenAvailable = true; // run as soon as possible after a scheduled start is missed
-                toastTask.Settings.DisallowStartIfOnBatteries = false;
-
-                if (this.applicationMetadata.Publisher != null)
-                {
-                    toastTask.RegistrationInfo.Author = this.applicationMetadata.Publisher;
-                }
-
-                toastTask.Actions.Add(new ExecAction(this.InstalledExePath, arguments: "/certificate-notify"));
-
-                toastTask.Triggers.Add(new DailyTrigger(1)
-                {
-                    StartBoundary = DateTime.Today.AddHours(12)
-                });
-
-                try
-                {
-                    toastService.RootFolder.RegisterTaskDefinition(taskDefinitionName + "Notification", toastTask);
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    // TODO: we were not allowed to create the scheduled task
-                }
+                // Warns the user when the certificate is about to expire anyway
+                this.RegisterTask(ts, taskDefinitionName + NotificationTaskName, "/certificate-notify", atLogon: false, 12);
             }
             else
             {
                 // remove update task
                 Debug.WriteLine("Delete scheduled task: " + taskDefinitionName);
                 foreach (var taskName in new string[] { 
-                    taskDefinitionName + "Notification", 
-                    taskDefinitionName + "Profile autorefresh", 
+                    taskDefinitionName + NotificationTaskName, 
+                    taskDefinitionName + RefreshTaskName, 
                     this.applicationIdentifier + " - Check for updated config", 
                     this.applicationIdentifier + " - Check for updated config - Toast" 
                 })

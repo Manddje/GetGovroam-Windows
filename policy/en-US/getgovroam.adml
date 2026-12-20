@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>getgovroam</displayName>
   <description>Settings of the getgovroam app for Windows</description>
   <resources>
@@ -34,6 +34,23 @@ When this setting is disabled or not configured, the user logs in in the web bro
 When this setting is disabled or not configured, the app updates itself. An installation in Program Files (the MSI package) never updates itself, so this setting is not needed for it.
 
 The setting is on when it is enabled for the computer or for the user.</string>
+      <string id="UpdateSource">Update source</string>
+      <string id="UpdateSource_Explain">Chooses where the app looks for updates of itself. This only matters for an installation outside Program Files: an installation in Program Files (the MSI package) never updates itself, deploy a package with a higher version to update it.
+
+Off: the app never checks for or installs updates.
+getgovroam.nl: the update server of getgovroam.
+GitHub releases: the releases of the app on GitHub. A release is only offered as an update when its app is signed.
+Own address: the https address of your own update server, which you enter below. The app reads &lt;address&gt;/windows/amd64/update.json (or arm64), in the format of the update server of getgovroam.
+
+Whatever the source, an update is only installed when it is downloaded over https and, when the installed app is signed, signed by the same publisher.
+
+When this setting is disabled or not configured, the app uses the GitHub releases. The setting "Turn off automatic updates" takes precedence over this setting.
+
+This setting is only available for the computer, and the app only reads it from HKEY_LOCAL_MACHINE: a user cannot point the app to another update server.</string>
+      <string id="UpdateSource_Off">Off</string>
+      <string id="UpdateSource_Website">getgovroam.nl</string>
+      <string id="UpdateSource_GitHub">GitHub releases</string>
+      <string id="UpdateSource_Custom">Own address</string>
       <string id="VerboseLogging">Log every step (for troubleshooting)</string>
       <string id="VerboseLogging_Explain">When this setting is enabled, the app writes every step to its log file, such as the Wi-Fi profile that is handed to Windows. Use it to find out why the network does not work for a user, and turn it off afterwards. Credentials are never logged. It takes effect the next time the app starts.
 
@@ -50,6 +67,12 @@ When this setting is disabled or not configured, the app logs the main steps and
       <presentation id="ProfileId">
         <textBox refId="ProfileId">
           <label>Id of the profile:</label>
+        </textBox>
+      </presentation>
+      <presentation id="UpdateSource">
+        <dropdownList refId="UpdateSource" noSort="true" defaultItem="2">Source:</dropdownList>
+        <textBox refId="UpdateUrl">
+          <label>Own address (https), only for the source "Own address":</label>
         </textBox>
       </presentation>
     </presentationTable>

@@ -35,6 +35,7 @@ Every [release](../../releases) has these files, here for version 4.2.7:
 | `getgovroam-4.2.7.msi` | Installer for all users of a computer, for managed deployment |
 | `getgovroam-4.2.7.intunewin` | The same installer, packaged as a Windows app (Win32) for Intune |
 | `getgovroam-4.2.7-admx.zip` | Administrative templates (ADMX) for Group Policy and Intune, in English and Dutch |
+| `getgovroam-4.2.7-intune.zip` | Detection and remediation script for Intune Remediations, to monitor the network per user |
 
 The files above are for x64. The files for Windows on ARM have `-arm64` in their name: `getgovroam-4.2.7-arm64.exe`,
 `getgovroam-4.2.7-arm64.msi` and `getgovroam-4.2.7-arm64.intunewin`. A computer with an ARM processor needs these:
@@ -68,7 +69,9 @@ There are two ways to install the app.
 **By the user.** Started from any folder, the app installs itself, after a change to the system has been made,
 to `%LOCALAPPDATA%\getgovroam`. It adds itself to the installed programs,
 registers a scheduled task that renews the client certificate before it expires, and updates itself.
-An update is only installed when it is downloaded over https and signed by the same publisher.
+It looks for updates in the releases of this repository, unless the administrator chose another source or none
+(the settings `UpdateSource` and `DisableAutoUpdate`, see [doc/Deployment.md](doc/Deployment.md)). A release is only
+offered as an update when it is signed, and an update is only installed when it is downloaded over https and signed by the same publisher.
 
 **By the administrator.** The `.msi` installs the app for all users in `%ProgramFiles%\getgovroam` and adds a start menu entry.
 The app recognises this as a managed installation: it does not copy itself to the user profile and does not update itself.
@@ -79,7 +82,8 @@ In both cases every user logs in once in the app; there is no mode that configur
 ## Managed deployment
 
 [doc/Deployment.md](doc/Deployment.md) describes how to offer the app on managed computers with Intune or Group Policy:
-the package and its install and detection settings, the settings, single sign-on, network requirements, removal and troubleshooting.
+the package and its install and detection settings, the settings, single sign-on, network requirements, removal, troubleshooting
+and monitoring with Intune.
 In short:
 
 * Deploy the `.msi` or the `.intunewin` of a release; the ARM64 package for computers with an ARM processor.
@@ -91,9 +95,12 @@ In short:
   | `ProfileId` | The profile of the organisation, when it has more than one |
   | `EmbeddedLogin` | Log in in a window of the app (WebView2), with single sign-on for Microsoft Entra ID |
   | `DisableAutoUpdate` | Never check for or install updates |
+  | `UpdateSource`, `UpdateUrl` | Where the app looks for updates: off, getgovroam.nl, the GitHub releases (default) or your own server. Only for the computer |
   | `VerboseLogging` | Write every step to the log file |
 
 * An installer built with the *autostart* option starts the app at logon for users that have no network configuration yet.
+* With `InstitutionId` set the app goes to the login by itself and installs the certificates without a click per certificate.
+* `getgovroam.exe /status` and the scripts in [intune](intune) report per user whether the network is configured and until when the certificate is valid.
 
 The installer itself is described in [doc/MSICreator.md](doc/MSICreator.md).
 
@@ -107,10 +114,11 @@ The other options:
 | `/help`, `/?` | Shows the options |
 | `/install` | Installs the app for the user. Add `/verbose` to show the result |
 | `/uninstall` | Removes the app of the user. Add `/silent` to not ask or show anything |
-| `/refresh` | Renews the client certificate when it is about to expire, `/refresh /force` renews it anyway. Used by the scheduled task |
+| `/refresh` | Renews the client certificate when it is about to expire, `/refresh /force` renews it anyway. Used by the scheduled task. Exit code 0: renewed or nothing to do, 13: the user has to log in again, 20: the server could not be reached |
 | `/cleanup` | Removes the Wi-Fi profile, client certificate and scheduled task of the user. `/cleanup /force` also removes the root certificate |
 | `/autoconfigure` | Shows the app only when `InstitutionId` is set and the user has no network configuration yet. Used at logon |
 | `/diagnostics [file]` | Saves the diagnostics file, on the desktop when no file is given |
+| `/status [file]` | Checks the network configuration of the user and tells the result with its exit code: 0 in order, 10 not configured, 11 expires soon, 12 expired, 13 log in again, 14 Wi-Fi profile missing. With a file the details are saved as JSON |
 
 `EduRoam.CLI` is a separate command line interface (`eduroam-cli.exe`) with the commands `list`, `show`, `connect`,
 `status`, `refresh`, `remove`, `install` and `uninstall`; `eduroam-cli -?` describes them.
@@ -123,7 +131,7 @@ The other options:
 * **Windows event log.** Warnings and errors are written to the Application log with source `getgovroam`,
   when the app is installed with the `.msi`.
 
-See [chapter 7 of doc/Deployment.md](doc/Deployment.md#7-troubleshooting) for what is in the diagnostics file and for common causes.
+See [chapter 8 of doc/Deployment.md](doc/Deployment.md#8-troubleshooting) for what is in the diagnostics file and for common causes.
 
 ## Structure
 
@@ -215,8 +223,9 @@ The version of the applications is set in one place: `Directory.Build.props`. A 
 Every push to a branch is built on Windows by GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)):
 
 1. The solution is built for x64 and for ARM64 and the unit tests are run.
-2. The app is checked: it writes its diagnostics file, and each executable has the right platform.
-3. The installers, their Intune packages and the policy templates are created.
+2. The app is checked: it writes its diagnostics file, reports its status (also through the scripts for Intune),
+   and each executable has the right platform.
+3. The installers, their Intune packages, the policy templates and the scripts for Intune are created.
    Everything is attached to the run as the artifact `windows-app`.
 4. The ARM64 installers are installed on a Windows on ARM machine of GitHub, where the app is started
    and uninstalled again (job `test-arm64`).
@@ -231,6 +240,10 @@ when the test on ARM64 succeeds.
 * The files of a release have that version in their name. The files of the artifact of a normal build do not (`getgovroam.msi`, `getgovroam-arm64.msi`).
 * Inside an `.intunewin` the installer keeps its name without the version (`getgovroam.msi`), so the install command
   in Intune stays the same for every release.
+* A release whose apps are signed also gets `getgovroam-update-amd64.json` and `getgovroam-update-arm64.json`, without
+  the version in their name. Apps that the user installed read these from the latest release to find their update.
+  An unsigned release does not get them: the apps would refuse the update, so it is not offered.
+  The oldest version that is still supported is `MINIMAL_SUPPORTED_VERSION` at the top of the workflow.
 
 ## Signing
 

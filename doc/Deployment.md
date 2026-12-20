@@ -45,7 +45,9 @@ Settings are registry values. They are read from these keys, the first one that 
 | `ProfileId` | String | Id of the profile to use. Only needed when the organisation has more than one profile; without it the user chooses. |
 | `EmbeddedLogin` | DWORD | `1` = show the login page in a window of the app instead of in the web browser, see [Single sign-on](#3-single-sign-on). |
 | `DisableAutoUpdate` | DWORD | `1` = never check for or install updates. On when set in any of the keys. Not needed for an installation in Program Files. |
-| `VerboseLogging` | DWORD | `1` = write every step to the log file, see [Troubleshooting](#7-troubleshooting). On when set in any of the keys. |
+| `UpdateSource` | String | Where the app looks for updates: `off`, `website` (getgovroam.nl), `github` (the releases of the app on GitHub, the default) or `custom`. Only read from `HKEY_LOCAL_MACHINE`, see [Updates](#updates). |
+| `UpdateUrl` | String | The `https` address of your own update server, for `UpdateSource` = `custom`. Only read from `HKEY_LOCAL_MACHINE`. |
+| `VerboseLogging` | DWORD | `1` = write every step to the log file, see [Troubleshooting](#8-troubleshooting). On when set in any of the keys. |
 
 The ids are in the discovery file (`https://getgovroam.nl/v3/discovery.json` for getgovroam):
 `id` of the entry of your organisation, and `id` of one of its `profiles`.
@@ -55,6 +57,30 @@ Example, to be run in system context:
 
 ```
 reg add HKLM\Software\Policies\getgovroam /v InstitutionId /t REG_SZ /d "<id of the organisation>" /f
+```
+
+### Updates
+
+An installation in Program Files never updates itself: deploy a package with a higher version.
+An app that a user installed themselves (in `%LOCALAPPDATA%\getgovroam`) looks for a newer version when it is started
+and offers it to the user. `UpdateSource` chooses where it looks:
+
+| `UpdateSource` | The app reads |
+| --- | --- |
+| not set, or `github` | `https://github.com/Manddje/getgovroam-windows/releases/latest/download/getgovroam-update-amd64.json` (or `arm64`). The file is only part of a release whose apps are signed, so an unsigned release is never offered |
+| `website` | `https://getgovroam.nl/windows/amd64/update.json` (or `arm64`) |
+| `custom` | `<UpdateUrl>/windows/amd64/update.json` (or `arm64`) on your own server, in the same format: `currentVersion`, `minimalSupportedVersion` and an `https` `downloadUrl` in an object named `http://letswifi.app/update#v1` |
+| `off` | Nothing, like `DisableAutoUpdate` |
+
+* The two settings are only read from `HKEY_LOCAL_MACHINE` (`Software\Policies\getgovroam`, then `Software\getgovroam`).
+  A user, or software running as the user, can write to the keys of the user and must not be able to point the app to another server.
+* A value that cannot be used (an unknown source, an address that is not `https`) turns updates off; the reason is in the log
+  and in `report.txt` of the diagnostics, on the line "Updates".
+* Whatever the source: the update is downloaded over `https`, must have a valid signature and, when the running app is signed,
+  the same publisher. An unsigned app has no publisher to compare with and accepts any validly signed update from its source.
+
+```
+reg add HKLM\Software\Policies\getgovroam /v UpdateSource /t REG_SZ /d off /f
 ```
 
 ### Administrative templates (ADMX)
@@ -70,7 +96,8 @@ nl-NL\getgovroam.adml
 ```
 
 The template writes to `Software\Policies\getgovroam`, of the computer (`HKEY_LOCAL_MACHINE`) or of the user
-(`HKEY_CURRENT_USER`); every setting is available for both. Prefer the computer: it takes precedence.
+(`HKEY_CURRENT_USER`); every setting is available for both, except "Update source", which is only there for the computer.
+Prefer the computer: it takes precedence.
 
 **Group Policy (Active Directory).** Copy the contents of the zip to the Central Store of the domain,
 `\\<domain>\SYSVOL\<domain>\Policies\PolicyDefinitions` (or to `C:\Windows\PolicyDefinitions` of one computer,
@@ -102,8 +129,8 @@ With another identity provider the user logs in as usual, in the window.
 
 To have the app start by itself, build the package with `--autostart` (see [MSI Creator](MSICreator.md)).
 At logon the app then shows itself when `InstitutionId` is set and the user has no network configuration yet,
-and does nothing otherwise. Together with `EmbeddedLogin` a new user gets the app at the first logon,
-is logged in, and only has to confirm the installation of the network.
+and does nothing otherwise. Together with `EmbeddedLogin` a new user gets the app at the first logon, is logged in,
+and is connected without pressing a button in the app (see [What the user does](#4-what-the-user-does)).
 The same can be done without the package option with a value in
 `HKLM\Software\Microsoft\Windows\CurrentVersion\Run`: `"C:\Program Files\getgovroam\getgovroam.exe" /autoconfigure`.
 
@@ -112,13 +139,36 @@ The same can be done without the package option with a value in
 Every user starts the app once (or it is started for them, see above) and logs in. The app then, for that user:
 
 * installs the Wi-Fi profile and the certificates;
-* registers a scheduled task that renews the client certificate (it runs twice a day and only
+* registers a scheduled task that renews the client certificate (it runs twice a day and at logon, and only
   does something when the certificate is about to expire).
 
 There is no mode that configures the network without the user.
 
+**With `InstitutionId` set the app does not wait for the user where there is nothing to choose:**
+
+* A user without a network configuration who starts the app goes straight to the login, instead of to the start page
+  with its button. When the app was started at logon (`/autoconfigure`) this only happens with `EmbeddedLogin`:
+  a web browser that opens by itself at logon is not what a user expects, so then the start page waits for the user.
+* The certificates of your organisation are installed without a click per certificate. Windows itself still asks the user
+  to confirm a root certificate that is new to the computer.
+* What remains is what only the user can do: log in when single sign-on does not do that, an approval page of the server,
+  and that confirmation of Windows.
+
 Deploy the root certificate of your RADIUS server with an Intune certificate profile beforehand;
 the user then does not get the Windows warning about installing a root certificate.
+
+### Renewal of the certificate
+
+The scheduled task renews the certificate in the last third of its lifetime, without the user.
+
+* When the server cannot be reached, the app tries again after 30 seconds, 2 minutes and 5 minutes, and otherwise
+  at the next run: twice a day, at logon, and as soon as possible after a run that was missed.
+* When the server refuses the stored login (it is revoked or expired), or the organisation has a new root certificate,
+  only the user can solve it. The user gets a notification right away, at most once a day, and the start page of the app
+  says that logging in again is needed. The app does not ask the server again more than once a day.
+* Ten days before the end the user gets a daily notification anyway, as before.
+
+An installation that was configured by an earlier version gets the trigger at logon the first time its task runs.
 
 ## 5. Network requirements
 
@@ -138,7 +188,87 @@ task belong to the user and are removed per user, before the package is uninstal
 Run it in the context of the user (for example an Intune script that runs with the logged-on
 credentials). Add `/force` to also remove the root certificate the app installed.
 
-## 7. Troubleshooting
+## 7. Monitoring with Intune
+
+`getgovroam.exe /status` tells the state of the network of the current user with its exit code.
+Run it in the context of the user; in system context it describes the system account.
+
+| Exit code | Status | Meaning |
+| --- | --- | --- |
+| 0 | `Ok` | The network is configured and nothing needs attention |
+| 10 | `NotConfigured` | The user has not configured the network (yet) |
+| 11 | `ExpiresSoon` | The certificate expires within ten days and is not renewed yet |
+| 12 | `Expired` | The certificate is expired |
+| 13 | `NeedsLogin` | The certificate cannot be renewed until the user logs in again |
+| 14 | `WifiProfileMissing` | The Wi-Fi profile is not in Windows anymore |
+| 1 | | The status could not be determined, or the app is a version without `/status` |
+
+When more than one applies, the one that stops the network first is reported, in the order 10, 12, 14, 13, 11.
+With a file name the details are saved as JSON:
+
+```
+"%ProgramFiles%\getgovroam\getgovroam.exe" /status "%TEMP%\getgovroam-status.json"
+```
+
+```json
+{
+  "application": "getgovroam",
+  "version": "4.2.7",
+  "computer": "PC-0123",
+  "user": "CONTOSO\\jansen",
+  "checkedAt": "2026-12-20T12:00:00+01:00",
+  "status": "NeedsLogin",
+  "exitCode": 13,
+  "description": "The certificate cannot be renewed until the user logs in again",
+  "configured": true,
+  "organisation": "Gemeente Voorbeeld",
+  "organisationId": "example.nl",
+  "profileId": "12",
+  "certificateValidFrom": "2026-06-25T10:00:00+02:00",
+  "certificateValidUntil": "2027-01-05T10:00:00+01:00",
+  "daysLeft": 15,
+  "wifiProfileInstalled": true,
+  "renewal": {
+    "automatic": true,
+    "needsLogin": true,
+    "lastAttempt": "2026-12-20T09:01:12+01:00",
+    "lastSuccess": null,
+    "lastResult": "AccessDenied",
+    "failures": 3
+  },
+  "managedInstallation": true
+}
+```
+
+`wifiProfileInstalled` is `null` when Windows cannot tell, for example on a computer without a Wi-Fi adapter.
+The file has the name of the user and the computer, and no passwords, keys or tokens.
+
+### Remediations
+
+The folder [intune](../intune), and `getgovroam-intune.zip` of a release, have two scripts for
+*Devices* > *Scripts and remediations* > *Remediations* in Intune:
+
+| Script | What it does |
+| --- | --- |
+| `Detect-NetworkStatus.ps1` | Runs `/status` and writes one line, for example `NeedsLogin (13): The certificate cannot be renewed until the user logs in again \| Gemeente Voorbeeld \| certificate until 2027-01-05 (15 days)`. Exit code 0 when the status is `Ok` or the app is not installed, otherwise 1 |
+| `Repair-NetworkStatus.ps1` | Renews the certificate when it expires soon, is expired or the Wi-Fi profile is missing. When only the user can solve it (not configured, expired, log in again) it starts the app for the user |
+
+1. Create a remediation with the detection script, and the remediation script when you want Intune to act and not only report.
+2. *Run this script using the logged-on credentials*: **Yes**. *Run script in 64-bit PowerShell*: **Yes**.
+3. Assign it to a group and choose a schedule, for example daily.
+
+The line of the detection script is in the column *Pre-remediation detection output* of the device status of the remediation
+(add the column with *Columns*), per device and user, and can be exported.
+
+* To only report users who have a problem, and not users who never configured the network, add `'NotConfigured'`
+  to `$acceptable` at the top of the detection script.
+* To never show the app to the user from the remediation, set `$showApp` to `$false` at the top of the remediation script.
+* Both scripts find the app in Program Files and in the profile of the user.
+
+The exit code of `/refresh` can be used in your own scripts: 0 when the certificate is renewed or there was nothing to do,
+13 when the user has to log in again, 20 when the server could not be reached.
+
+## 8. Troubleshooting
 
 ### Diagnostics file
 
@@ -158,7 +288,7 @@ Run in system context the file describes the system account, which has no Wi-Fi 
 
 | In the file | What it tells |
 | --- | --- |
-| `report.txt` | Version, Windows version, the settings of the administrator and where they are set, the organisation and profile of the user and until when the certificate is valid, the Wi-Fi adapters, the profiles the app installed and whether they are still in Windows and in range, all other Wi-Fi profiles, the certificates the app installed and whether they are still there, the scheduled tasks and their last result |
+| `report.txt` | Version, Windows version, where the app looks for updates, the settings of the administrator and where they are set, the organisation and profile of the user and until when the certificate is valid, how the last renewals went and the status of [Monitoring with Intune](#7-monitoring-with-intune), the Wi-Fi adapters, the profiles the app installed and whether they are still in Windows and in range, all other Wi-Fi profiles, the certificates the app installed and whether they are still there, the scheduled tasks and their last result |
 | `wlan-events.txt` | What Windows itself logged about Wi-Fi in the last 24 hours (`Microsoft-Windows-WLAN-AutoConfig/Operational`). When the network refuses the login, the reason is here |
 | `profiles\*.xml` | The Wi-Fi profiles the app installed, as Windows has them |
 | `logs\*.log` | The log files of the app |
@@ -201,6 +331,7 @@ an administrator registers the source once: `New-EventLog -LogName Application -
 | --- | --- |
 | The app does not go to the organisation by itself | `report.txt`, settings of the administrator: is `InstitutionId` there, and in which key |
 | The profile is installed but there is no connection | `report.txt`: is the network in range and are the credentials installed. `wlan-events.txt`: the reason of the refusal. Another profile for the same network in "All Wi-Fi profiles" can get in the way |
-| It worked and stopped | `report.txt`: is the certificate expired, are the scheduled tasks there and what was their last result. The log: "Refreshing the profile failed" |
+| It worked and stopped | `report.txt`: is the certificate expired, what was the last attempt to renew it ("THE USER HAS TO LOG IN AGAIN" when the server refused), are the scheduled tasks there and what was their last result (0 is in order, 0xD the user has to log in again, 0x14 the server could not be reached). The log: "Refreshing the profile failed" |
+| The app does not offer an update | `report.txt`, the line "Updates": the source and why. A release that is not signed is not offered |
 | Windows refuses the profile | The log: "Windows refused the Wi-Fi profile" with the error code |
 | No Wi-Fi profile is installed at all | The log: no usable Wi-Fi adapter, or the WLAN AutoConfig service is not running |

@@ -1,5 +1,9 @@
-﻿using EduRoam.Connect.Eap;
+﻿using App.Library.Utility;
+
+using EduRoam.Connect.Eap;
 using EduRoam.Connect.Tasks;
+
+using Microsoft.Extensions.Logging;
 
 using System;
 using System.Collections.ObjectModel;
@@ -32,6 +36,52 @@ namespace App.Library.ViewModels
         public void SkipInstallCertificatesIfInstalled(object sender, PropertyChangedEventArgs e)
         {
             this.Owner.PropertyChanged -= SkipInstallCertificatesIfInstalled;
+            if (this.CanNavigateNextAsync())
+            {
+                this.NavigateNextAsync();
+            }
+            else if (this.IsOrganisationSetByAdministrator)
+            {
+                // On the thread of the window: Windows asks the user to confirm a new root certificate
+                Application.Current?.Dispatcher.BeginInvoke(new Action(this.InstallAndContinue));
+            }
+        }
+
+        /// <summary>
+        /// The certificates are those of the organisation that the administrator has set for this computer or user
+        /// </summary>
+        private bool IsOrganisationSetByAdministrator
+        {
+            get
+            {
+                var presetId = Policy.InstitutionId;
+                return presetId != null
+                    && string.Equals(this.Owner.State.SelectedIdentityProvider?.Id, presetId, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        /// <summary>
+        /// Installs the certificates without the user pressing the button for each of them, and goes on.
+        /// Windows still asks the user to confirm a root certificate that is new to the computer.
+        /// When one is not installed (the user declined), the page stays, with its buttons.
+        /// </summary>
+        private void InstallAndContinue()
+        {
+            foreach (var installer in this.Installers.Where(installer => !installer.IsInstalled))
+            {
+                try
+                {
+                    installer.InstallCommand.Execute(null);
+                }
+                catch (Exception e)
+                {
+                    this.Owner.Logger.LogWarning(e, "Certificate {Certificate} was not installed", installer.Text);
+                }
+            }
+
+            this.CallPropertyChanged(nameof(this.AllCertificatesAreInstalled));
+            App.Library.Command.DelegateCommand.RaiseCanExecuteChanged();
+
             if (this.CanNavigateNextAsync())
             {
                 this.NavigateNextAsync();

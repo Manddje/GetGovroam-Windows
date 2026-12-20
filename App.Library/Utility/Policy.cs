@@ -16,6 +16,7 @@ namespace App.Library.Utility;
 /// </list>
 /// The first location that has the value wins, so the machine wide setting cannot be overruled by a user.
 /// A switch like DisableAutoUpdate is on when it is on in any of the locations.
+/// The settings in <see cref="MachineOnlyNames"/> are only read from HKEY_LOCAL_MACHINE.
 /// </summary>
 public static class Policy
 {
@@ -47,12 +48,37 @@ public static class Policy
     public const string VerboseLoggingName = "VerboseLogging";
 
     /// <summary>
+    /// Where the application looks for updates of itself: off, website, github or custom (string).
+    /// Only read from HKEY_LOCAL_MACHINE.
+    /// </summary>
+    public const string UpdateSourceName = "UpdateSource";
+
+    /// <summary>
+    /// The https address of the update server, for the update source custom (string).
+    /// Only read from HKEY_LOCAL_MACHINE.
+    /// </summary>
+    public const string UpdateUrlName = "UpdateUrl";
+
+    /// <summary>
     /// The names of all settings, for the diagnostics
     /// </summary>
     public static readonly string[] Names =
     {
-        InstitutionIdName, ProfileIdName, EmbeddedLoginName, DisableAutoUpdateName, VerboseLoggingName
+        InstitutionIdName, ProfileIdName, EmbeddedLoginName, DisableAutoUpdateName, UpdateSourceName, UpdateUrlName, VerboseLoggingName
     };
+
+    /// <summary>
+    /// Settings that decide where executable code is downloaded from. They are only read from
+    /// HKEY_LOCAL_MACHINE: a user, or software running as the user, can write the settings of the user
+    /// and must not be able to point the application to another update server.
+    /// </summary>
+    public static readonly string[] MachineOnlyNames = { UpdateSourceName, UpdateUrlName };
+
+    public static bool IsMachineOnly(string name) => Array.IndexOf(MachineOnlyNames, name) >= 0;
+
+    public static string? UpdateSource => GetString(UpdateSourceName);
+
+    public static string? UpdateUrl => GetString(UpdateUrlName);
 
     public static bool EmbeddedLogin => GetBoolean(EmbeddedLoginName);
 
@@ -112,7 +138,11 @@ public static class Policy
     public static IEnumerable<(string Location, object Value)> GetLocations(string name)
     {
         var application = Settings.Settings.ApplicationName;
-        foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+        var hives = IsMachineOnly(name)
+            ? new[] { Registry.LocalMachine }
+            : new[] { Registry.LocalMachine, Registry.CurrentUser };
+
+        foreach (var hive in hives)
         {
             foreach (var path in new[] { $@"Software\Policies\{application}", $@"Software\{application}" })
             {
