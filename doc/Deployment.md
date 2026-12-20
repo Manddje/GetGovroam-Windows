@@ -30,6 +30,28 @@ An installation in Program Files is recognised as a managed installation: the ap
 itself to the user profile, does not add its own start menu entry and does not update itself.
 Deploy a package with a higher version number to update; it replaces the installed version.
 
+### Users who installed the app themselves
+
+A user may have installed the app before you deploy it: it is then in `%LOCALAPPDATA%\getgovroam`, with its own
+start menu entry, entry in the installed apps and scheduled tasks, and it updates itself. Nothing has to be removed
+beforehand. Once the package is installed, the installation in Program Files takes over for that user:
+
+* The network configuration of the user stays as it is: the Wi-Fi profile, the certificates and the login are not
+  touched, and the user does not have to log in again.
+* The scheduled tasks that renew the certificate and warn about its expiry are registered again, to start the app in Program Files.
+* The app in the profile, its start menu entry and its entry in the installed apps are removed; `.eap-config` files
+  open with the app in Program Files. The log files in `%LOCALAPPDATA%\getgovroam` stay.
+* From then on the app does not update itself for that user anymore: you update it by deploying a package.
+
+This happens per user, the first time the app runs for that user after the package is installed: at the next logon
+(the package starts the app at logon), when the user starts the app, when a scheduled task runs or when the
+Intune scripts of chapter 7 run. A copy in the profile that has this behaviour too (versions after 4.2.6) hands over by itself: started
+by the user or by its scheduled task, it starts the app in Program Files instead. An older copy keeps working until the next logon;
+until then the user can see two start menu entries.
+
+The app in Program Files takes over whatever its version is, also when the user had a newer one. Keep the deployed
+package up to date to avoid setting users back. The transition is written to the log file of the user.
+
 ## 2. Settings
 
 Settings are registry values. They are read from these keys, the first one that has the value wins:

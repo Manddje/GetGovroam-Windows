@@ -141,4 +141,17 @@ public class AppCommandLineTests
     {
         Assert.Equal(AppCommandLine.Help, Parse("/refresh", @"C:\Temp\result.out").Action);
     }
+
+    [Theory]
+    [InlineData(true, "/install")]
+    [InlineData(true, "/uninstall", "/silent")]
+    [InlineData(false)]
+    [InlineData(false, "/refresh", "/silent")]
+    [InlineData(false, "/status")]
+    [InlineData(false, "/autostart")]
+    [InlineData(false, @"C:\Users\someone\Downloads\organisation.eap-config")]
+    public void Only_its_own_installation_keeps_the_application_of_the_user_from_handing_over(bool expected, params string[] arguments)
+    {
+        Assert.Equal(expected, AppCommandLine.Parse(arguments).IsForUserInstallation);
+    }
 }
