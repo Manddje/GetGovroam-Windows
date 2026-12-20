@@ -55,6 +55,37 @@ Example, to be run in system context:
 reg add HKLM\Software\Policies\getgovroam /v InstitutionId /t REG_SZ /d "<id of the organisation>" /f
 ```
 
+### Administrative templates (ADMX)
+
+The settings are also available as an administrative template, so they can be set in the Group Policy
+editor and in Intune instead of as loose registry values. The templates are in the folder [policy](../policy)
+and in `getgovroam-admx.zip`, which the automated build makes and adds to a release:
+
+```
+getgovroam.admx
+en-US\getgovroam.adml
+nl-NL\getgovroam.adml
+```
+
+The template writes to `Software\Policies\getgovroam`, of the computer (`HKEY_LOCAL_MACHINE`) or of the user
+(`HKEY_CURRENT_USER`); every setting is available for both. Prefer the computer: it takes precedence.
+
+**Group Policy (Active Directory).** Copy the contents of the zip to the Central Store of the domain,
+`\\<domain>\SYSVOL\<domain>\Policies\PolicyDefinitions` (or to `C:\Windows\PolicyDefinitions` of one computer,
+for local policy). The settings are then in the Group Policy editor under
+*Computer Configuration* or *User Configuration* > *Policies* > *Administrative Templates* > *getgovroam*.
+
+**Intune.**
+
+1. *Devices* > *Manage devices* > *Configuration* > tab *Import ADMX* > *Import*.
+   Upload `getgovroam.admx` and `en-US\getgovroam.adml`. Intune only takes the English language file.
+   The template does not depend on other templates (like `Windows.admx`).
+2. When the import has the status *Available*: *Create* > *New policy* > platform *Windows 10 and later*,
+   profile type *Templates* > *Imported Administrative templates*.
+3. Set the settings under *Computer Configuration* > *getgovroam* and assign the policy to a group of devices.
+
+To change to a newer version of the template in Intune, remove the policies that use it and the import, and import the new one.
+
 ## 3. Single sign-on
 
 With `EmbeddedLogin` the login page is shown in a window of the app (WebView2). That window offers
