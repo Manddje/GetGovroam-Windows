@@ -33,24 +33,26 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Check that the release has the version of the applications
+      - name: Take the version of a release from its tag
         if: github.event_name == 'release'
         shell: pwsh
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
-          $tag = $env:TAG -replace '^v', ''
-          if ($tag -ne $version -and -not $tag.StartsWith("$version-")) {
-            throw "The release has tag $env:TAG, but Directory.Build.props has version $version. Set the version first and create the release from that commit."
+          $version = $env:TAG -replace '^v', ''
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "The tag $env:TAG of the release is not a version. Use a tag like 4.2.7 or v4.2.7."
           }
+          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
 
       - name: Build
         shell: pwsh
         run: |
+          # Without a release the version is the one in Directory.Build.props
+          $version = if ($env:RELEASE_VERSION) { "-p:Version=$env:RELEASE_VERSION" }
           # x64 is tested below; ARM64 is the same code with another platform in the executables
           foreach ($platform in 'x64', 'ARM64') {
-            dotnet build EduroamApp.sln -c Release -p:Platform=$platform
+            dotnet build EduroamApp.sln -c Release -p:Platform=$platform $version
             if ($LASTEXITCODE -ne 0) { throw "The build for $platform failed" }
           }
 
@@ -224,4 +226,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" artifacts/*.exe artifacts/*.msi artifacts/*.intunewin artifacts/*-admx.zip --clobber
+        run: |
+          # The files of a release have its version in their name: getgovroam-4.2.7.msi, getgovroam-4.2.7-arm64.msi
+          version="${TAG#v}"
+          mkdir release
+          for file in artifacts/*.exe artifacts/*.msi artifacts/*.intunewin artifacts/*-admx.zip; do
+            name="$(basename "$file")"
+            app="${name%%[-.]*}"
+            cp "$file" "release/$app-$version${name#"$app"}"
+          done
+          ls -l release
+          gh release upload "$TAG" release/* --clobber

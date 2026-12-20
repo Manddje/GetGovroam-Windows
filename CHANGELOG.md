@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The automated build also creates the apps, installers and Intune packages for Windows on ARM (`-arm64`), and tests them on Windows on ARM
 
 * Automated build (GitHub Actions) with unit tests, installers and optional signing
-* The packages are added to a release when it is published on GitHub
+* The packages are added to a release when it is published on GitHub, with the version of its tag in the applications and in the file names
 * Administrative templates (ADMX, English and Dutch) for the settings, for Group Policy and Intune, in the folder policy
 * The version is set in one place, Directory.Build.props
 
