@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.CommandLine;
 using System.Diagnostics;
 using System.IO;
@@ -82,15 +83,29 @@ namespace App.MsiCreator.Commands
                 }
             };
 
+            // Register the application as a source of the Windows event log, which only an administrator can do.
+            // The application writes its warnings and errors there when the source exists.
+            // The name is the name of the application (Settings.ApplicationName), which is the name of the executable.
+            var eventSource = $@"SYSTEM\CurrentControlSet\Services\EventLog\Application\{Path.GetFileNameWithoutExtension(exePath.Name)}";
+            var framework = platform == Platform.x86 ? "Framework" : "Framework64";
+            var regValues = new List<RegValue>
+            {
+                // The message file of the .NET Framework shows the text of an event as it was written
+                new RegValue(RegistryHive.LocalMachine, eventSource, "EventMessageFile", $@"[WindowsFolder]Microsoft.NET\{framework}\v4.0.30319\EventLogMessages.dll"),
+                new RegValue(RegistryHive.LocalMachine, eventSource, "TypesSupported", 7)
+            };
+
             if (autoStart)
             {
                 // Run for every user that logs on; the application decides if there is something to do
-                project.RegValues = new[] { new RegValue(
+                regValues.Add(new RegValue(
                     RegistryHive.LocalMachine,
                     @"Software\Microsoft\Windows\CurrentVersion\Run",
                     appTemplate.AppTitle,
-                    $"\"[INSTALLDIR]{exePath.Name}\" /autoconfigure") };
+                    $"\"[INSTALLDIR]{exePath.Name}\" /autoconfigure"));
             }
+
+            project.RegValues = regValues.ToArray();
 
             var appIconFileInfo = new FileInfo(appTemplate.AppIconPath);
 

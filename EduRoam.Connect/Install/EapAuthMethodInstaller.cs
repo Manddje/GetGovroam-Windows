@@ -2,8 +2,9 @@
 using EduRoam.Connect.Install;
 using EduRoam.Localization;
 
+using Microsoft.Extensions.Logging;
+
 using System;
-using System.Diagnostics;
 
 namespace EduRoam.Connect
 {
@@ -40,12 +41,15 @@ namespace EduRoam.Connect
         {
             if (this.AuthMethod.NeedsClientCertificate)
             {
+                ConnectLog.Logger.LogError("The profile needs a client certificate, but none was provided");
                 throw new EduroamAppUserException(Resources.ErrorNoClientCertificateProvided);
             }
 
             // If we use thumbprints, we won't install any root CA
             // Server verification is done by fingerprint instead,
             var installRootCA = this.AuthMethod.CertificateThumbprints.Count == 0;
+            ConnectLog.Logger.LogInformation("Installing the certificates of the profile, {Trust}",
+                installRootCA ? "the server is verified with the root certificate" : "the server is verified by thumbprint, no root certificate is installed");
             foreach (var cert in this.AuthMethod.CertificateAuthoritiesAsX509Certificate2())
             {                   
                 var isRootCA = CertificateStore.CertificateIsRootCA(cert);
@@ -63,6 +67,8 @@ namespace EduRoam.Connect
 
                 if (clientCert != null)
                 {
+                    ConnectLog.Logger.LogInformation("Client certificate {Subject} ({Thumbprint}), valid from {NotBefore:yyyy-MM-dd HH:mm} until {NotAfter:yyyy-MM-dd HH:mm}",
+                        clientCert.Subject, clientCert.Thumbprint, clientCert.NotBefore, clientCert.NotAfter);
                     CertificateStore.InstallCertificate(clientCert, CertificateStore.UserCertStoreName, CertificateStore.UserCertStoreLocation);
                     CertificateStore.InstallCertificate(clientCert, CertificateStore.UserCertStoreName, CertificateStore.CertStoreLocation);
                 }
@@ -81,15 +87,22 @@ namespace EduRoam.Connect
         {
             if (!this.hasInstalledCertificates)
             {
+                ConnectLog.Logger.LogError("The Wi-Fi profile cannot be installed before the certificates are installed");
                 throw new EduroamAppUserException(Resources.WarningMissingCertificates,
                     Resources.WarningInstallCertificates);
             }
 
             // Install wlan profile
+            var interfaces = 0;
             foreach (var network in EduRoamNetwork.GetAll(this.AuthMethod.EapConfig))
             {
-                Debug.WriteLine("Install profile {0}", network.ProfileName);
+                interfaces++;
                 network.InstallProfiles(this.AuthMethod, forAllUsers: true);
+            }
+
+            if (interfaces == 0)
+            {
+                ConnectLog.Logger.LogWarning("No Wi-Fi profile is installed: Windows has no usable Wi-Fi adapter, or the WLAN AutoConfig service is not running");
             }
         }
 

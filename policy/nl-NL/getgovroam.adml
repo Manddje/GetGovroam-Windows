@@ -34,6 +34,12 @@ Als deze instelling is uitgeschakeld of niet is geconfigureerd, meldt de gebruik
 Als deze instelling is uitgeschakeld of niet is geconfigureerd, werkt de app zichzelf bij. Een installatie in Program Files (het MSI-pakket) werkt zichzelf nooit bij; daarvoor is deze instelling dus niet nodig.
 
 De instelling staat aan als die voor de computer of voor de gebruiker is ingeschakeld.</string>
+      <string id="VerboseLogging">Elke stap loggen (voor troubleshooting)</string>
+      <string id="VerboseLogging_Explain">Als deze instelling is ingeschakeld, schrijft de app elke stap naar het logbestand, zoals het wifi-profiel dat aan Windows wordt gegeven. Gebruik dit om uit te zoeken waarom het netwerk bij een gebruiker niet werkt, en zet het daarna weer uit. Inloggegevens worden nooit gelogd. De instelling werkt vanaf de volgende keer dat de app start.
+
+Het log staat in %LOCALAPPDATA%\getgovroam van de gebruiker en zit in het diagnosebestand (menu van de app, of getgovroam.exe /diagnostics).
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, logt de app de hoofdstappen en de fouten. De instelling staat aan als die voor de computer of voor de gebruiker is ingeschakeld.</string>
     </stringTable>
     <presentationTable>
       <presentation id="InstitutionId">

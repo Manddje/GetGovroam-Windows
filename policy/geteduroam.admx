@@ -48,5 +48,15 @@
         <decimal value="0" />
       </disabledValue>
     </policy>
+    <policy name="VerboseLogging" class="Both" displayName="$(string.VerboseLogging)" explainText="$(string.VerboseLogging_Explain)" key="Software\Policies\geteduroam" valueName="VerboseLogging">
+      <parentCategory ref="geteduroam" />
+      <supportedOn ref="SUPPORTED_4_2" />
+      <enabledValue>
+        <decimal value="1" />
+      </enabledValue>
+      <disabledValue>
+        <decimal value="0" />
+      </disabledValue>
+    </policy>
   </policies>
 </policyDefinitions>

@@ -4,6 +4,8 @@ using EduRoam.Localization;
 
 using ManagedNativeWifi;
 
+using Microsoft.Extensions.Logging;
+
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -90,6 +92,10 @@ namespace EduRoam.Connect
 
             var ssids = authMethod.SSIDs;
 
+            ConnectLog.Logger.LogInformation(
+                "Installing the Wi-Fi profiles on interface {Interface}: {Outer}/{Inner}, SSIDs: {Ssids}, Passpoint: {Passpoint}",
+                this.InterfaceId, authMethod.EapType, authMethod.InnerAuthType, string.Join(", ", ssids), authMethod.IsHS20Supported);
+
             WLANProfile profile;
             foreach (var ssid in ssids)
             {
@@ -106,8 +112,9 @@ namespace EduRoam.Connect
                 }
                 catch (Win32Exception e)
                 {
-                    Debug.WriteLine("THIS SHOULD NOT HAPPEN");
-                    Debug.Print(e.ToString());
+                    ConnectLog.Logger.LogError(e,
+                        "Windows refused the Wi-Fi profile {Profile} on interface {Interface} (error {NativeError})",
+                        profileName, this.InterfaceId, e.NativeErrorCode);
                     Debug.Assert(false);
 
                     throw;
@@ -129,7 +136,10 @@ namespace EduRoam.Connect
                 }
                 catch (Win32Exception e)
                 {
-                    Debug.Print(e.ToString());
+                    // Passpoint is not supported by every adapter, so this is only an error when it is rethrown below
+                    ConnectLog.Logger.LogWarning(e,
+                        "Windows refused the Passpoint profile {Profile} on interface {Interface} (error {NativeError})",
+                        profileName, this.InterfaceId, e.NativeErrorCode);
 
                     // ABANDON HOPE, ALL YE WHO ENTER HERE.
 
@@ -168,7 +178,7 @@ namespace EduRoam.Connect
                     // 1206 == ManagedNativeWifi.Win32.NativeMethod.ERROR_BAD_PROFILE
                     if (e.ErrorCode == -2147467259 && e.NativeErrorCode == 1206)
                     {
-                        Debug.WriteLine("Win32Exception: ERROR_BAD_PROFILE");
+                        ConnectLog.Logger.LogInformation("The adapter does not accept Passpoint profiles (ERROR_BAD_PROFILE), continuing without");
                         return;
                     }
 
@@ -176,7 +186,7 @@ namespace EduRoam.Connect
                     // 183 == ManagedNativeWifi.Win32.NativeMethod.ERROR_ALREADY_EXISTS
                     if (e.ErrorCode == -2147467259 && e.NativeErrorCode == 183)
                     {
-                        Debug.WriteLine("Win32Exception: ERROR_ALREADY_EXISTS");
+                        ConnectLog.Logger.LogInformation("The Passpoint profile already exists (ERROR_ALREADY_EXISTS), it is left as it is");
 
                         // TODO try removing and retry?
                         return;
@@ -187,11 +197,10 @@ namespace EduRoam.Connect
                     // using this authentication method.  If we got here anyway, it's a bug.
                     if (e.ErrorCode == -2147467259 && e.NativeErrorCode == 0xE225) /* 57893 */
                     {
-                        Debug.WriteLine("Win32Exception: NativeErrorCode 0xE225 (57893), TTLS-EAP-MSCHAPv2 attempted? - THIS SHOULD NOT HAPPEN");
+                        ConnectLog.Logger.LogError("Windows refused the user data of the Passpoint profile (0xE225), was TTLS-EAP-MSCHAPv2 attempted?");
                         throw;
                     }
 
-                    Debug.WriteLine("THIS SHOULD NOT HAPPEN");
                     Debug.Assert(false);
 
                     // Not ignored, so throw
@@ -218,10 +227,14 @@ namespace EduRoam.Connect
                     SecurityType,
                     Overwrite))
             {
+                ConnectLog.Logger.LogError("Windows did not install the Wi-Fi profile {Profile} on interface {Interface}", profileName, this.InterfaceId);
                 throw new Exception(
                     "Unable to install " + (hs20 ? "Passpoint " : "SSID ") + profileName
                 );
             }
+
+            ConnectLog.Logger.LogInformation("Installed the {Kind} profile {Profile} on interface {Interface}", hs20 ? "Passpoint" : "SSID", profileName, this.InterfaceId);
+            ConnectLog.Logger.LogDebug("Profile {Profile}:\n{ProfileXml}", profileName, Redaction.WlanProfile(profileXml));
 
             var configuredWLANProfile = new WLANProfile(this.InterfaceId, profileName, hs20);
             this.store.AddConfiguredWLANProfile(configuredWLANProfile);
@@ -251,6 +264,9 @@ namespace EduRoam.Connect
                     ,
                 userDataXml))
             {
+                // The user data holds the credentials, so it is never logged
+                ConnectLog.Logger.LogInformation("Installed the credentials for profile {Profile}", profile.ProfileName);
+
                 if (!profile.HasUserData) // ommit uneccesary writes
                 {
                     this.store.RemoveConfiguredWLANProfile(profile);
@@ -259,6 +275,7 @@ namespace EduRoam.Connect
             }
             else
             {
+                ConnectLog.Logger.LogError("Windows did not accept the credentials for profile {Profile}", profile.ProfileName);
                 throw new Exception("Unable to install UserProfile " + profile.ProfileName);
             }
         }
@@ -272,18 +289,25 @@ namespace EduRoam.Connect
         /// </remarks>
         public void RemoveInstalledProfiles()
         {
-            Debug.WriteLine("Removing installed profiles on " + this.InterfaceId);
+            ConnectLog.Logger.LogInformation("Removing the installed Wi-Fi profiles on interface {Interface}", this.InterfaceId);
             foreach (var configuredProfile in this.store.ConfiguredWLANProfiles.ToList())
             {
                 if (configuredProfile.InterfaceId != this.InterfaceId)
                 {
-                    Debug.WriteLine("WARNING: Maybe not possible to remove profile due to interface missing: " + configuredProfile.ProfileName);
+                    ConnectLog.Logger.LogDebug("Profile {Profile} was installed on another interface ({Interface}), it may not be possible to remove it", configuredProfile.ProfileName, configuredProfile.InterfaceId);
                 }
 
                 // We explicitly ignore errors from NativeWifi,
                 // as any failures probably mean that our info and the info in the OS is out of sync
                 var deleted = NativeWifi.DeleteProfile(this.InterfaceId, configuredProfile.ProfileName);
-                Debug.WriteLineIf(!deleted, "ERROR: The profile was not removed, ignoring: " + configuredProfile.ProfileName);
+                if (deleted)
+                {
+                    ConnectLog.Logger.LogInformation("Removed the Wi-Fi profile {Profile}", configuredProfile.ProfileName);
+                }
+                else
+                {
+                    ConnectLog.Logger.LogDebug("Windows did not remove the Wi-Fi profile {Profile} from interface {Interface}, ignoring", configuredProfile.ProfileName, this.InterfaceId);
+                }
                 this.store.RemoveConfiguredWLANProfile(configuredProfile);
             }
 
@@ -297,18 +321,26 @@ namespace EduRoam.Connect
         {
             try
             {
-                return await NativeWifi.ConnectNetworkAsync(
+                var connected = await NativeWifi.ConnectNetworkAsync(
                     interfaceId: this.InterfaceId,
                     profileName: this.ProfileName,
                     bssType: BssType.Infrastructure,
                     timeout: TimeSpan.FromSeconds(8)
                 );
+
+                ConnectLog.Logger.LogInformation(
+                    connected
+                        ? "Connected with profile {Profile} on interface {Interface}"
+                        : "No connection with profile {Profile} on interface {Interface} within 8 seconds (out of range, or the login was refused)",
+                    this.ProfileName, this.InterfaceId);
+
+                return connected;
             }
             catch (Win32Exception e)
             {
                 // Will typically happen on Passpoint, probably because the ProfileName does not match the profile in Windows?
                 // MethodName: WlanConnect, ErrorCode: 2147500035, ErrorMessage: Invalid pointer
-                Debug.Print(e.Message);
+                ConnectLog.Logger.LogInformation("Cannot connect with profile {Profile} on interface {Interface}: {Message}", this.ProfileName, this.InterfaceId, e.Message.Trim());
             }
             return false;
         }
@@ -368,7 +400,7 @@ namespace EduRoam.Connect
                 }
 
                 // else remove
-                Debug.WriteLine("Removing stale profile from persisting store called {0} on interface {1}",
+                ConnectLog.Logger.LogInformation("The Wi-Fi profile {Profile} on interface {Interface} is not in Windows anymore, forgetting it",
                     configuredProfile.ProfileName, configuredProfile.InterfaceId);
                 RegistryStore.Instance.RemoveConfiguredWLANProfile(configuredProfile);
             }
@@ -403,8 +435,7 @@ namespace EduRoam.Connect
                     }
                 }
 
-                Debug.WriteLine("THIS SHOULD NOT HAPPEN");
-                Debug.Print(ex.ToString());
+                ConnectLog.Logger.LogError(ex, "Cannot use the Wi-Fi service of Windows");
                 Debug.Assert(false);
                 throw; // unknown
             }
@@ -415,8 +446,7 @@ namespace EduRoam.Connect
                     return false;
                 }
 
-                Debug.WriteLine("THIS SHOULD NOT HAPPEN");
-                Debug.Print(ex.ToString());
+                ConnectLog.Logger.LogError(ex, "Cannot use the Wi-Fi service of Windows");
                 Debug.Assert(false);
                 throw; // unknown
             }

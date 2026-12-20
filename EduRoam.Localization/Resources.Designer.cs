@@ -1784,5 +1784,32 @@ namespace EduRoam.Localization {
                 return ResourceManager.GetString("AppCommandLineHelpFlagsAutoConfigure", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save diagnostics for the helpdesk....
+        /// </summary>
+        public static string MenuItemDiagnostics {
+            get {
+                return ResourceManager.GetString("MenuItemDiagnostics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The diagnostics could not be saved: {0}.
+        /// </summary>
+        public static string ErrorDiagnostics {
+            get {
+                return ResourceManager.GetString("ErrorDiagnostics", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save a .zip file with the log files and the state of the Wi-Fi profiles, certificates and scheduled tasks of the current user, without passwords. Without a file name it is saved on the desktop.
+        /// </summary>
+        public static string AppCommandLineHelpFlagsDiagnostics {
+            get {
+                return ResourceManager.GetString("AppCommandLineHelpFlagsDiagnostics", resourceCulture);
+            }
+        }
     }
 }

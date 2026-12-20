@@ -41,7 +41,22 @@ public static class Policy
     /// </summary>
     public const string EmbeddedLoginName = "EmbeddedLogin";
 
+    /// <summary>
+    /// Write every step to the log file, instead of only the main steps and the errors (DWORD, 1 = enabled)
+    /// </summary>
+    public const string VerboseLoggingName = "VerboseLogging";
+
+    /// <summary>
+    /// The names of all settings, for the diagnostics
+    /// </summary>
+    public static readonly string[] Names =
+    {
+        InstitutionIdName, ProfileIdName, EmbeddedLoginName, DisableAutoUpdateName, VerboseLoggingName
+    };
+
     public static bool EmbeddedLogin => GetBoolean(EmbeddedLoginName);
+
+    public static bool VerboseLogging => GetBoolean(VerboseLoggingName);
 
     public static bool DisableAutoUpdate => GetBoolean(DisableAutoUpdateName);
 
@@ -85,6 +100,17 @@ public static class Policy
 
     private static IEnumerable<object> GetValues(string name)
     {
+        foreach (var (_, value) in GetLocations(name))
+        {
+            yield return value;
+        }
+    }
+
+    /// <summary>
+    /// Where a setting is set and to what, in the order in which the locations are read
+    /// </summary>
+    public static IEnumerable<(string Location, object Value)> GetLocations(string name)
+    {
         var application = Settings.Settings.ApplicationName;
         foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
         {
@@ -103,7 +129,7 @@ public static class Policy
 
                 if (value != null)
                 {
-                    yield return value;
+                    yield return ($@"{hive.Name}\{path}", value);
                 }
             }
         }

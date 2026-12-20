@@ -1,6 +1,8 @@
 ﻿using EduRoam.Connect.Exceptions;
 using EduRoam.Connect.Store;
 
+using Microsoft.Extensions.Logging;
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -38,14 +40,13 @@ namespace EduRoam.Connect.Install
 
             if (IsCertificateInstalled(cert, storeName, storeLocation))
             {
+                ConnectLog.Logger.LogDebug("Certificate {Subject} ({Thumbprint}) is already in {Location}\\{Store}",
+                    cert.Subject, cert.Thumbprint, storeLocation, storeName);
                 return;
             }
 
             using var certStore = new X509Store(storeName, storeLocation);
             certStore.Open(OpenFlags.ReadWrite);
-
-            Debug.WriteLine("Writing '{0}' to cert store {1}:{2}",
-                cert.FriendlyName, storeName.ToString(), storeLocation.ToString());
 
             try
             {
@@ -61,14 +62,19 @@ namespace EduRoam.Connect.Install
                 // if user selects No when prompted to install the CA
                 if ((uint)ex.HResult == 0x800704C7)
                 {
+                    ConnectLog.Logger.LogWarning("The user declined the installation of certificate {Subject} ({Thumbprint}) in {Location}\\{Store}",
+                        cert.Subject, cert.Thumbprint, storeLocation, storeName);
                     throw new UserAbortException("User selected No when prompted for certificate");
                 }
 
-                Debug.WriteLine("THIS SHOULD NOT HAPPEN");
-                Debug.Print(ex.ToString());
+                ConnectLog.Logger.LogError(ex, "Cannot install certificate {Subject} ({Thumbprint}) in {Location}\\{Store}",
+                    cert.Subject, cert.Thumbprint, storeLocation, storeName);
                 Debug.Assert(false);
                 throw; // unknown exception
             }
+
+            ConnectLog.Logger.LogInformation("Installed certificate {Subject} ({Thumbprint}, valid until {NotAfter:yyyy-MM-dd}) in {Location}\\{Store}",
+                cert.Subject, cert.Thumbprint, cert.NotAfter, storeLocation, storeName);
 
             // keep track of that we've installed it
             RegistryStore.Instance.AddInstalledCertificate(InstalledCertificate.FromCertificate(cert, storeName, storeLocation));
@@ -119,8 +125,8 @@ namespace EduRoam.Connect.Install
                 return false;
             }
 
-            Debug.WriteLine("Removing '{0}' from cert store {1}:{2}",
-                cert.FriendlyName, storeName.ToString(), storeLocation.ToString());
+            ConnectLog.Logger.LogInformation("Removing certificate {Subject} ({Thumbprint}) from {Location}\\{Store}",
+                cert.Subject, cert.Thumbprint, storeLocation, storeName);
 
             using var certStore = new X509Store(storeName, storeLocation);
             certStore.Open(OpenFlags.ReadWrite);
@@ -139,11 +145,11 @@ namespace EduRoam.Connect.Install
                 // if user selects No when prompted to remove the CA
                 if ((uint)ex.HResult == 0x800704C7)
                 {
+                    ConnectLog.Logger.LogWarning("The user declined the removal of certificate {Subject} ({Thumbprint})", cert.Subject, cert.Thumbprint);
                     return false;
                 }
 
-                Debug.WriteLine("THIS SHOULD NOT HAPPEN");
-                Debug.Print(ex.ToString());
+                ConnectLog.Logger.LogError(ex, "Cannot remove certificate {Subject} ({Thumbprint})", cert.Subject, cert.Thumbprint);
                 Debug.Assert(false);
                 throw; // unknown exception
             }
@@ -218,7 +224,6 @@ namespace EduRoam.Connect.Install
         /// <returns>true on success</returns>
         public static bool UninstallAllInstalledCertificates(bool omitRootCa, bool abortOnFail = false, bool omitNotInstalledByUs = true)
         {
-            Debug.WriteLine("Uninstalling all installed certificates...");
 
             var all_removed = true;
             foreach ((var cert, var installedCert) in EnumerateInstalledCertificates())
@@ -251,8 +256,11 @@ namespace EduRoam.Connect.Install
             // not transactionally secure, probably also not needed
             all_removed &= !RegistryStore.Instance.InstalledCertificates.Any();
 
-            Debug.WriteLine("Uninstalling all installed certificates: " + (all_removed ? "SUCCESS" : "FAILED"));
-            Debug.WriteLine("");
+            if (!all_removed)
+            {
+                ConnectLog.Logger.LogWarning("Not all certificates that were installed by the application could be removed");
+            }
+
             return all_removed;
         }
 
