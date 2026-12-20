@@ -34,6 +34,12 @@ When this setting is disabled or not configured, the user logs in in the web bro
 When this setting is disabled or not configured, the app updates itself. An installation in Program Files (the MSI package) never updates itself, so this setting is not needed for it.
 
 The setting is on when it is enabled for the computer or for the user.</string>
+      <string id="VerboseLogging">Log every step (for troubleshooting)</string>
+      <string id="VerboseLogging_Explain">When this setting is enabled, the app writes every step to its log file, such as the Wi-Fi profile that is handed to Windows. Use it to find out why the network does not work for a user, and turn it off afterwards. Credentials are never logged. It takes effect the next time the app starts.
+
+The log is in %LOCALAPPDATA%\getgovroam of the user and is part of the diagnostics file (menu of the app, or getgovroam.exe /diagnostics).
+
+When this setting is disabled or not configured, the app logs the main steps and the errors. The setting is on when it is enabled for the computer or for the user.</string>
     </stringTable>
     <presentationTable>
       <presentation id="InstitutionId">

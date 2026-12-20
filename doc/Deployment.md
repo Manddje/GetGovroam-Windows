@@ -167,7 +167,7 @@ Every run starts with a line with the version, the arguments and the settings of
 The installation of the certificates and the Wi-Fi profiles, connecting, refused updates, refused (non-https)
 addresses and failed logins or certificate renewals are in it, with the error code of Windows when Windows refuses something.
 
-Set `VerboseLogging` to `1` (see [Settings](#2-settings)) to also log the details, such as the Wi-Fi profile that is
+Set `VerboseLogging` to `1` (see [Settings](#2-settings); "Log every step" in the administrative template) to also log the details, such as the Wi-Fi profile that is
 handed to Windows and certificates that were already installed. It takes effect the next time the app starts.
 Credentials are never logged.
 
