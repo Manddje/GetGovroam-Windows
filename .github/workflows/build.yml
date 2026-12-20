@@ -62,12 +62,14 @@ jobs:
       - name: Collect and sign the applications
         shell: pwsh
         run: |
+          # Only getgovroam is packaged and released. geteduroam is still compiled with the solution,
+          # so its code keeps building; to package it as well, copy its executable here and add it
+          # to the lists of applications in the steps below.
           # Inside an installer the application has the same name on every platform,
           # so the executables are signed and packaged from a folder per platform
           foreach ($platform in 'x64', 'arm64') {
             New-Item -ItemType Directory -Force staging\$platform | Out-Null
             Copy-Item Govroam.App\bin\$platform\Release\net48\getgovroam.exe staging\$platform
-            Copy-Item Eduroam.App\bin\$platform\Release\net48\geteduroam.exe staging\$platform
           }
           build\Sign.ps1 -Path (Get-ChildItem staging -Recurse -Filter *.exe).FullName
 
@@ -80,7 +82,7 @@ jobs:
       - name: Check that the applications can write their diagnostics
         shell: pwsh
         run: |
-          foreach ($app in 'getgovroam', 'geteduroam') {
+          foreach ($app in 'getgovroam') {
             $zip = Join-Path $env:RUNNER_TEMP "$app-diagnostics.zip"
             $process = Start-Process "artifacts\$app.exe" -ArgumentList '/diagnostics', "`"$zip`"" -PassThru
             if (-not $process.WaitForExit(120000)) {
@@ -107,7 +109,7 @@ jobs:
         run: |
           $autoStart = '${{ inputs.autostart }}' -eq 'true'
           foreach ($platform in 'x64', 'arm64') {
-            foreach ($app in 'getgovroam', 'geteduroam') {
+            foreach ($app in 'getgovroam') {
               build\New-Installer.ps1 -App $app -Exe staging\$platform\$app.exe -Platform $platform -Output artifacts -AutoStart:$autoStart
             }
           }
@@ -124,7 +126,7 @@ jobs:
         shell: pwsh
         run: |
           # Per application a zip with the layout of a PolicyDefinitions folder
-          foreach ($app in 'getgovroam', 'geteduroam') {
+          foreach ($app in 'getgovroam') {
             $folder = New-Item -ItemType Directory -Force "artifacts\policy\$app"
             Copy-Item "policy\$app.admx" $folder
             foreach ($language in Get-ChildItem policy -Directory) {
@@ -178,7 +180,7 @@ jobs:
       - name: Install and start the applications
         shell: pwsh
         run: |
-          foreach ($app in 'getgovroam', 'geteduroam') {
+          foreach ($app in 'getgovroam') {
             $msi = (Resolve-Path "artifacts\$app-arm64.msi").Path
             $install = Start-Process msiexec -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart' -Wait -PassThru
             if ($install.ExitCode -ne 0) { throw "Installing $app-arm64.msi failed with exit code $($install.ExitCode)" }
