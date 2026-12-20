@@ -48,6 +48,7 @@ namespace App.Library.ViewModels
             this.RemoveCertificatesCommand = new DelegateCommand(this.RemoveCertificates);
             this.UninstallCommand = new DelegateCommand(this.Uninstall);
             this.OpenHelpCommand = new DelegateCommand(this.OpenHelp);
+            this.SaveDiagnosticsCommand = new AsyncCommand(this.SaveDiagnosticsAsync);
             this.OpenSystemMenuCommand = new DelegateCommand(this.OpenSystemMenu);
             this.CancelUpdateCommand = new DelegateCommand(this.DismissNotification);
             this.OpenUpdateMenuCommand = new DelegateCommand(this.OpenUpdateMenu);
@@ -115,6 +116,8 @@ namespace App.Library.ViewModels
         public DelegateCommand UninstallCommand { get; protected set; }
 
         public DelegateCommand OpenHelpCommand { get; protected set; }
+
+        public AsyncCommand SaveDiagnosticsCommand { get; protected set; }
 
         public DelegateCommand CancelUpdateCommand { get; protected set; }
         public DelegateCommand OpenUpdateMenuCommand { get; protected set; }
@@ -692,6 +695,15 @@ namespace App.Library.ViewModels
             {
                 Process.Start(new ProcessStartInfo(helpUrl) { UseShellExecute = true });
             }
+        }
+
+        /// <summary>
+        /// Saves the diagnostics on the desktop and shows the file, so the user can send it to the helpdesk
+        /// </summary>
+        public Task SaveDiagnosticsAsync()
+        {
+            // Not on the UI thread: reading the Windows event log can take a moment
+            return Task.Run(() => CommandLineArgumentsHandler.SaveDiagnostics(path: null, showResult: true));
         }
 
         public void DismissNotification()

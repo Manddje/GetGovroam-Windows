@@ -40,6 +40,7 @@ namespace App.Library
             var force = false;
             Boolean? verbose = null;
             string action = null;
+            string diagnosticsPath = null;
 
             for(var i=0;i<args.Length;i++) switch (args[i].ToLowerInvariant())
             {
@@ -64,6 +65,15 @@ namespace App.Library
                 case "/autoconfigure":
                 case "/help":
                     action = action == null ? args[i].ToLowerInvariant() : "/help";
+                    break;
+
+                case "/diagnostics":
+                    action = action == null ? "/diagnostics" : "/help";
+                    // Optionally followed by the file to write
+                    if (i + 1 < args.Length && args[i + 1].Length > 0 && args[i + 1][0] != '/')
+                    {
+                        diagnosticsPath = args[++i];
+                    }
                     break;
 
                 case "/force-refresh":
@@ -105,6 +115,7 @@ namespace App.Library
                 case "/refresh": return await RefreshCertificate(force, verbose ?? false);
                 case "/certificate-notify": CertificateToast(force || (verbose ?? false)); return true;
                 case "/autoconfigure": return !NeedsConfiguration();
+                case "/diagnostics": SaveDiagnostics(diagnosticsPath, showResult: verbose ?? diagnosticsPath == null); return true;
                 case "/close": return true;
                 case "/help":
                 case null:
@@ -133,6 +144,37 @@ namespace App.Library
             {
                 Utility.AppLog.Logger.LogError(e, "Cannot determine if the network is configured");
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Writes the diagnostics file
+        /// </summary>
+        /// <param name="path">The file to write, a file on the desktop when empty</param>
+        /// <param name="showResult">Show the file in Explorer, or the reason when it could not be written</param>
+        public static void SaveDiagnostics(string path, bool showResult)
+        {
+            try
+            {
+                var file = Utility.DiagnosticsReport.Create(path);
+
+                if (showResult)
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true });
+                }
+            }
+            catch (Exception e)
+            {
+                Utility.AppLog.Logger.LogError(e, "The diagnostics could not be saved");
+
+                if (showResult)
+                {
+                    MessageBox.Show(
+                        string.Format(Resources.ErrorDiagnostics, e.Message),
+                        caption: Settings.Settings.ApplicationName,
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Error);
+                }
             }
         }
 
@@ -186,6 +228,8 @@ namespace App.Library
                         "      /cleanup :",
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsCleanup),
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsAutoConfigure),
+                        "      /diagnostics [file] :",
+                        HelpTextIndent(Resources.AppCommandLineHelpFlagsDiagnostics),
                     }),
                 caption: Settings.Settings.ApplicationName);
 

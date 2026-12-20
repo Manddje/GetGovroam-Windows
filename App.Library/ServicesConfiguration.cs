@@ -1,25 +1,42 @@
 ﻿using App.Library.Utility;
 using App.Library.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using NLog;
 using NLog.Config;
 using NLog.Extensions.Logging;
 
+using System;
+using System.IO;
+
 namespace App.Library
 {
     public static class ServicesConfiguration
     {
+        /// <summary>
+        /// The folder with the log files of the current user
+        /// </summary>
+        public static string LogDirectory => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            Settings.Settings.ApplicationName);
+
         public static ServiceProvider ConfigureServices() { 
             var configuration = getNLogConfiguration();
             var services = new ServiceCollection();
 
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainViewModel>();
-            services.AddLogging(builder => builder.AddNLog(configuration));
+            services.AddLogging(builder =>
+            {
+                // NLog decides what is written, so everything is handed to it
+                builder.SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Trace);
+                builder.AddNLog(configuration);
+            });
 
             var serviceProvider = services.BuildServiceProvider();
             AppLog.Initialize(serviceProvider.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());
+            AppLog.LogStart();
 
             return serviceProvider;
         }
@@ -35,9 +52,17 @@ namespace App.Library
 
             // Rules for mapping loggers to targets            
 #if DEBUG
-            config.AddRule(LogLevel.Info, LogLevel.Fatal, logconsole);
+            config.AddRule(NLog.LogLevel.Info, NLog.LogLevel.Fatal, logconsole);
 #endif
-            config.AddRule(LogLevel.Info, LogLevel.Fatal, logfile);
+            // The administrator can ask for every step with the VerboseLogging setting
+            config.AddRule(Policy.VerboseLogging ? NLog.LogLevel.Debug : NLog.LogLevel.Info, NLog.LogLevel.Fatal, logfile);
+
+            // Problems also go to the Windows event log, where they can be read remotely.
+            // Only when the event source is registered, which the .msi does.
+            if (WindowsEventLogTarget.IsSourceRegistered(Settings.Settings.ApplicationName))
+            {
+                config.AddRule(NLog.LogLevel.Warn, NLog.LogLevel.Fatal, new WindowsEventLogTarget(Settings.Settings.ApplicationName));
+            }
 
             return config;
         }

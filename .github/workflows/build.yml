@@ -59,6 +59,31 @@ jobs:
           Copy-Item Eduroam.App\bin\x64\Release\net48\geteduroam.exe artifacts
           build\Sign.ps1 -Path artifacts\getgovroam.exe, artifacts\geteduroam.exe
 
+      - name: Check that the applications can write their diagnostics
+        shell: pwsh
+        run: |
+          foreach ($app in 'getgovroam', 'geteduroam') {
+            $zip = Join-Path $env:RUNNER_TEMP "$app-diagnostics.zip"
+            $process = Start-Process "artifacts\$app.exe" -ArgumentList '/diagnostics', "`"$zip`"" -PassThru
+            if (-not $process.WaitForExit(120000)) {
+              $process.Kill()
+              throw "$app /diagnostics did not finish"
+            }
+            if (-not (Test-Path $zip)) {
+              throw "$app /diagnostics did not write $zip"
+            }
+            Expand-Archive $zip (Join-Path $env:RUNNER_TEMP "$app-diagnostics") -Force
+            $files = Get-ChildItem (Join-Path $env:RUNNER_TEMP "$app-diagnostics") -Recurse -File
+            foreach ($expected in 'report.txt', 'wlan-events.txt', "$app-$(Get-Date -Format yyyy-MM-dd).log") {
+              if ($expected -notin $files.Name) {
+                throw "$expected is not in the diagnostics of $app"
+              }
+            }
+            # Shown so a change in the report can be reviewed in the build
+            $files | Where-Object Name -in 'report.txt', 'wlan-events.txt' | ForEach-Object { "--- $app $($_.Name)"; Get-Content $_.FullName }
+            $files | Where-Object Extension -eq '.log' | ForEach-Object { "--- $app $($_.Name)"; Get-Content $_.FullName }
+          }
+
       - name: Create and sign the installers
         shell: pwsh
         run: |
