@@ -367,6 +367,29 @@ jobs:
             $policy = "HKLM:\Software\Policies\$app"
             "$app.msi is version $version"
 
+            # A user who installed the application themselves, before it is deployed to the computer:
+            # the application in the profile, its start menu entry, its entry in the installed apps,
+            # the file type and the scheduled task that renews the certificate
+            $userExe = "$env:LOCALAPPDATA\$app\$app.exe"
+            $userShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "$app.lnk"
+            $userUninstall = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$app"
+            $fileType = "HKCU:\Software\Classes\.eap-config\shell\open\command"
+            $taskPath = "\$app\$env:USERNAME\"
+            $taskName = 'Profile autorefresh'
+
+            $null = Get-ExitCode (Resolve-Path "artifacts\$app.exe").Path '/install /silent'
+            $missing = @($userExe, $userShortcut, $userUninstall, $fileType | Where-Object { -not (Test-Path $_) })
+            if ($missing) {
+              Get-ChildItem "$env:LOCALAPPDATA\$app\*.log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 40 }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime', 'Application Error'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+                ForEach-Object { $_.Message }
+              throw "The installation by the user did not create: $($missing -join ', ')"
+            }
+            $null = Register-ScheduledTask -TaskPath $taskPath -TaskName $taskName `
+              -Action (New-ScheduledTaskAction -Execute $userExe -Argument '/refresh /silent') `
+              -Trigger (New-ScheduledTaskTrigger -Daily -At '12:00')
+            "$app is installed by the user in $userExe"
+
             # A release that was published before: this build has to replace it when it is newer,
             # and has to refuse to replace it when it is older
             $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
@@ -432,6 +455,23 @@ jobs:
             $atLogon = (Get-ItemProperty $runKey).PSObject.Properties | Where-Object { "$($_.Value)" -like "*\$app.exe*" }
             if (-not $atLogon) { throw "Nothing in $runKey starts $app.exe" }
             if ("$($atLogon.Value)" -ne "`"$exe`" $command") { throw "At logon runs: $($atLogon.Value). Expected: `"$exe`" $command" }
+
+            # The application of the user hands over to the one in Program Files, which answers for it
+            # (nothing is configured for the user of the build: exit code 10, NotConfigured) and
+            # takes over what the user had, so there is one application left
+            $code = Get-ExitCode $userExe '/status'
+            if ($code -ne 10) { throw "$userExe /status ended with exit code $code, expected the 10 of $exe" }
+            foreach ($path in $userExe, $userShortcut, $userUninstall) {
+              if (Test-Path $path) { throw "$path is still there after the application was installed for all users" }
+            }
+            $command = (Get-ItemProperty $fileType).'(default)'
+            if ($command -ne "`"$exe`" `"%1`"") { throw "An .eap-config file opens with: $command. Expected $exe" }
+            $task = Get-ScheduledTask -TaskPath $taskPath -TaskName $taskName
+            if ($task.Actions[0].Execute.Trim('"') -ne $exe) { throw "The scheduled task starts $($task.Actions[0].Execute), expected $exe" }
+            if ($task.Actions[0].Arguments -ne '/refresh /silent') { throw "The scheduled task runs with: $($task.Actions[0].Arguments)" }
+            if (-not (Test-Path "$env:LOCALAPPDATA\$app\*.log")) { throw "The log files of the user are gone" }
+            Get-ScheduledTask -TaskPath $taskPath | Unregister-ScheduledTask -Confirm:$false
+            "The installation by the user is taken over by the one in Program Files"
 
             # Nothing is configured for the user of the build, which is exit code 10 (NotConfigured)
             $code = Get-ExitCode $exe '/status'

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 
 ### Added
+* A user who installed the app themselves moves to the installation for all users once the `.msi` is deployed: the network configuration stays, the scheduled tasks and the file type are handed over, and the app, start menu entry and installed-apps entry in the profile are removed. See doc/Deployment.md
 * Managed deployment: the `.msi` installs for all users in Program Files, adds a start menu entry and replaces older versions. See doc/Deployment.md
 * Registry settings `InstitutionId` and `ProfileId` to preselect the organisation, next to `DisableAutoUpdate`
 * Single sign-on: with the registry setting `EmbeddedLogin` the login is shown in a window of the app (WebView2) that logs in with the Windows account
@@ -54,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Updated NuGet packages (Microsoft.Extensions 10, System.CommandLine 2.0, CommunityToolkit notifications)
 
 ### Fixed
+* Crash when a user installs the app in a Windows profile in which no app was installed for the user before
 * Crash when the login is refused or cancelled in the browser
 * Crash in the certificate notification when no expiry date is known
 * File association and uninstall command with a space in the path

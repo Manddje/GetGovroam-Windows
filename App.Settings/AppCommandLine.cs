@@ -42,6 +42,12 @@ namespace App.Settings
         /// </summary>
         public string? EapConfigFile { get; private set; }
 
+        /// <summary>
+        /// The command is about the installation in the profile of the user itself, so the application
+        /// that the user installed runs it, also when the application is installed for all users as well
+        /// </summary>
+        public bool IsForUserInstallation => this.Action == Install || this.Action == Uninstall;
+
         public static AppCommandLine Parse(string[] args)
         {
             var result = new AppCommandLine();

@@ -26,6 +26,27 @@ namespace Roam.App
             // Before anything else, so the background actions (like the scheduled refresh) are logged as well
             this.serviceProvider = ServicesConfiguration.ConfigureServices();
 
+            // Installed for all users (by the .msi) while this user had installed the application themselves:
+            // the installation for all users takes over, the network configuration of the user stays
+            var installer = global::App.Library.Install.SelfInstaller.DefaultInstance;
+            if (installer.IsRunningInGlobalInstallLocation)
+            {
+                installer.CompleteTransitionToGlobal();
+            }
+            else if (installer.IsRunningInUserInstallLocation && installer.IsGloballyInstalled)
+            {
+                var arguments = global::App.Settings.AppCommandLine.Parse(e.Args);
+                if (!arguments.IsForUserInstallation)
+                {
+                    var exitCode = installer.HandOverToGlobal(e.Args, wait: arguments.Action != null);
+                    if (exitCode != null)
+                    {
+                        this.Shutdown(exitCode.Value);
+                        return;
+                    }
+                }
+            }
+
             if (await CommandLineArgumentsHandler.PreGuiCommandLineArgs(e.Args))
             {
                 this.Shutdown(CommandLineArgumentsHandler.ExitCode);

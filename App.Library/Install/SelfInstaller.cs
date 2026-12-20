@@ -152,12 +152,12 @@ namespace App.Library.Install
         /// </summary>
         public bool IsRunningInUserInstallLocation
         {
-            get => this.UserInstallExePath == RunningExePath;
+            get => string.Equals(this.UserInstallExePath, RunningExePath, StringComparison.OrdinalIgnoreCase);
         }
 
         public bool IsRunningInGlobalInstallLocation
         {
-            get => this.GlobalInstallExePath == RunningExePath;
+            get => string.Equals(this.GlobalInstallExePath, RunningExePath, StringComparison.OrdinalIgnoreCase);
         }
         public bool UpdateWithFile(string path, bool deleteSource)
         {
@@ -226,8 +226,18 @@ namespace App.Library.Install
             this.CleanupRegistry();
 
             this.SetStartMenuEntry(false);
-            this.SetScheduledTask(false); // TODO fix scheduled task for global installation if global installed
-            this.SetFileAssociationRegistered(false);
+            if (this.IsGloballyInstalled)
+            {
+                // The network configuration stays, so its renewal and the file type have to stay as well:
+                // they are handed to the installation for all users
+                this.PointScheduledTasksToInstalled();
+                this.PointFileAssociationToInstalled();
+            }
+            else
+            {
+                this.SetScheduledTask(false);
+                this.SetFileAssociationRegistered(false);
+            }
 
             beforeRemovingFile?.Invoke();
 
@@ -246,7 +256,7 @@ namespace App.Library.Install
             using (var key = Registry.CurrentUser
                     .OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", writable: true))
             {
-                key.DeleteValue(this.applicationIdentifier, false);
+                key?.DeleteValue(this.applicationIdentifier, false);
             }
         }
 
@@ -402,7 +412,12 @@ namespace App.Library.Install
 
         public bool SetUserInstalledState(bool installed)
         {
-            var installedAppsRegKey = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall", true);
+            // The key does not exist in a profile in which no application was installed for the user before
+            var installedAppsRegKey = Registry.CurrentUser.CreateSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall");
+            if (installedAppsRegKey == null)
+            {
+                return false;
+            }
             var applicationRegKey = installedAppsRegKey.CreateSubKey(this.applicationIdentifier);
 
             // According to StackOverflow, this is impossible. But we've had multiple reports of it happening.
@@ -432,7 +447,7 @@ namespace App.Library.Install
                 }
                 else
                 {
-                    installedAppsRegKey.DeleteSubKeyTree(this.applicationIdentifier);
+                    installedAppsRegKey.DeleteSubKeyTree(this.applicationIdentifier, throwOnMissingSubKey: false);
                 }
 
                 return true;
@@ -588,6 +603,11 @@ namespace App.Library.Install
                     AppLog.Logger.LogInformation("The scheduled tasks are replaced by those of this version");
                     this.SetScheduledTask(true);
                 }
+                else
+                {
+                    // Or when they start an executable that is not the installed one anymore
+                    this.PointScheduledTasksToInstalled();
+                }
             }
             catch (Exception e)
             {
@@ -662,6 +682,336 @@ namespace App.Library.Install
                     }
                 }
             }
+        }
+        #endregion
+
+        #region Transition from an installation of the user to an installation for all users
+
+        private const string UninstallRegistryKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
+
+        private static bool SamePath(string? a, string? b)
+        {
+            return a != null && b != null
+                && string.Equals(a.Trim().Trim('"'), b.Trim().Trim('"'), StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// The executables in the installation folder of the user: the application and
+        /// the earlier versions that an update kept next to it
+        /// </summary>
+        private string[] UserInstalledExecutables()
+        {
+            if (!Directory.Exists(this.UserInstallDir))
+            {
+                return new string[0];
+            }
+
+            var files = new System.Collections.Generic.List<string>();
+            if (System.IO.File.Exists(this.UserInstallExePath))
+            {
+                files.Add(this.UserInstallExePath);
+            }
+            files.AddRange(Directory.GetFiles(this.UserInstallDir, this.applicationIdentifier + "-*.exe"));
+            return files.ToArray();
+        }
+
+        /// <summary>
+        /// True when the application is installed for all users, and this user still has
+        /// (something of) an installation of their own
+        /// </summary>
+        public bool HasUserInstallationNextToGlobal
+        {
+            get
+            {
+                if (!this.IsGloballyInstalled)
+                {
+                    return false;
+                }
+
+                try
+                {
+                    if (this.UserInstalledExecutables().Length > 0
+                        || System.IO.File.Exists(this.UserStartMenuLnkPath)
+                        || Directory.Exists(this.UninstallDir))
+                    {
+                        return true;
+                    }
+
+                    using var key = Registry.CurrentUser.OpenSubKey(UninstallRegistryKey + "\\" + this.applicationIdentifier);
+                    return key != null;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException)
+                {
+                    return false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The executable that a scheduled task of this user starts
+        /// </summary>
+        /// <returns>Null when the user does not have the task</returns>
+        private string? ScheduledTaskTarget(TaskService service, string name)
+        {
+            using var task = service.GetTask("\\" + this.ScheduledTaskFolder + name);
+            if (task == null)
+            {
+                return null;
+            }
+
+            foreach (var action in task.Definition.Actions)
+            {
+                if (action is ExecAction exec)
+                {
+                    return exec.Path ?? string.Empty;
+                }
+            }
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Has the scheduled tasks of this user start the installed application, when they start another
+        /// executable: the one in the profile of the user, after the application is installed for all users.
+        /// Does nothing when the user has no scheduled tasks.
+        /// </summary>
+        /// <returns>False when a task still starts another executable</returns>
+        public bool PointScheduledTasksToInstalled()
+        {
+            try
+            {
+                var installed = this.InstalledExePath;
+                if (installed == null)
+                {
+                    return false;
+                }
+
+                bool StartInstalled()
+                {
+                    using var service = new TaskService();
+                    foreach (var name in new[] { RefreshTaskName, NotificationTaskName })
+                    {
+                        var target = this.ScheduledTaskTarget(service, name);
+                        if (target != null && !SamePath(target, installed))
+                        {
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+
+                if (StartInstalled())
+                {
+                    return true;
+                }
+
+                AppLog.Logger.LogInformation("The scheduled tasks are registered again, to start {Path}", installed);
+                this.SetScheduledTask(true);
+                return StartInstalled();
+            }
+            catch (Exception e)
+            {
+                AppLog.Logger.LogWarning(e, "The scheduled tasks could not be changed to start the installed application");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Has the file type .eap-config of this user open with the installed application,
+        /// when it opens with the executable in the profile of the user
+        /// </summary>
+        public void PointFileAssociationToInstalled()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey("Software\\Classes\\.eap-config\\shell\\open\\command");
+            var command = key?.GetValue(null) as string;
+
+            if (command != null
+                && command.IndexOf(this.UserInstallExePath, StringComparison.OrdinalIgnoreCase) >= 0
+                && !SamePath(this.InstalledExePath, this.UserInstallExePath))
+            {
+                this.SetFileAssociationRegistered(true);
+            }
+        }
+
+        /// <summary>
+        /// Removes an executable of the installation of the user. When it is in use it is moved aside
+        /// and removed a moment later, when the process that runs it has ended.
+        /// </summary>
+        private bool RemoveUserExecutable(string path)
+        {
+            // Often it is the application that handed over to this one, and is about to end
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                if (TryDelete(path))
+                {
+                    return true;
+                }
+                System.Threading.Thread.Sleep(200);
+            }
+
+            var aside = this.UninstallDir + Path.DirectorySeparatorChar + this.applicationIdentifier + "_exe-" + Guid.NewGuid() + ".delete";
+            if (!MoveFile(path, aside, this.UninstallDir))
+            {
+                return false;
+            }
+
+            // Only the file that was moved: the log files in the folder of the user stay
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = "/C timeout 15" +
+                    "& Del " + ShellEscape(aside) +
+                    "& rmdir " + ShellEscape(this.UninstallDir),
+                WindowStyle = ProcessWindowStyle.Hidden,
+                CreateNoWindow = true,
+                WorkingDirectory = "C:\\"
+            });
+            return true;
+        }
+
+        /// <summary>
+        /// Completes the transition of this user to the installation for all users (in Program Files, by the .msi):
+        /// what the installation of the user left behind is removed or handed over, so there is one application,
+        /// one start menu entry and one schedule. The network configuration of the user (Wi-Fi profile,
+        /// certificates, login) is not touched. Does nothing when there is nothing to hand over,
+        /// and can be repeated: what did not succeed is tried again the next time.
+        /// </summary>
+        /// <returns>True when nothing of the installation of the user is left</returns>
+        public bool CompleteTransitionToGlobal()
+        {
+            if (!this.HasUserInstallationNextToGlobal)
+            {
+                return true;
+            }
+
+            var log = AppLog.Logger;
+            log.LogInformation(
+                "The application is installed for all users in {Global}: the installation of this user in {User} is replaced by it. The network configuration stays",
+                this.GlobalInstallDir, this.UserInstallDir);
+
+            void Step(string what, System.Action action)
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception e)
+                {
+                    log.LogWarning(e, "Transition to the installation for all users: {What} failed", what);
+                }
+            }
+
+            // First the renewal of the certificate: it has to keep running whatever happens next
+            var tasksHandedOver = this.PointScheduledTasksToInstalled();
+
+            Step("the file type .eap-config", this.PointFileAssociationToInstalled);
+
+            // The package has a start menu entry for all users, that of the user would be a second one
+            Step("the start menu entry of the user", () => TryDelete(this.UserStartMenuLnkPath));
+            Step("the start at logon of an old version", this.CleanupRegistry);
+
+            if (!tasksHandedOver)
+            {
+                // The scheduled tasks still start the application of the user, which hands over
+                // to this one when it runs. It stays until the tasks are changed.
+                log.LogWarning("The application of this user is kept, because the scheduled tasks still start it");
+                return false;
+            }
+
+            var removed = true;
+            Step("the application of the user", () =>
+            {
+                foreach (var file in this.UserInstalledExecutables())
+                {
+                    if (!this.RemoveUserExecutable(file))
+                    {
+                        removed = false;
+                        log.LogWarning("{File} could not be removed", file);
+                    }
+                }
+
+                // What an earlier run or an update moved aside while it was in use
+                if (Directory.Exists(this.UninstallDir))
+                {
+                    foreach (var file in Directory.GetFiles(this.UninstallDir))
+                    {
+                        TryDelete(file);
+                    }
+                    if (Directory.GetFileSystemEntries(this.UninstallDir).Length == 0)
+                    {
+                        Directory.Delete(this.UninstallDir);
+                    }
+                }
+            });
+
+            if (removed)
+            {
+                // The entry of the user in "Installed apps"; the package has its own
+                Step("the entry in the installed apps of the user", () =>
+                {
+                    using var key = Registry.CurrentUser.OpenSubKey(UninstallRegistryKey, writable: true);
+                    key?.DeleteSubKeyTree(this.applicationIdentifier, throwOnMissingSubKey: false);
+                });
+                log.LogInformation("The installation of this user is removed, the installation for all users is used from now on");
+            }
+
+            return removed;
+        }
+
+        /// <summary>
+        /// Starts the installation for all users with the arguments this application was started with.
+        /// Used by the application in the profile of the user once the application is installed for all users.
+        /// </summary>
+        /// <param name="wait">Wait until it has ended, to pass on its exit code</param>
+        /// <returns>The exit code for this process, null when the application could not be started</returns>
+        public int? HandOverToGlobal(string[] arguments, bool wait)
+        {
+            try
+            {
+                AppLog.Logger.LogInformation("The application is installed for all users: handing over to {Path}", this.GlobalInstallExePath);
+
+                var quoted = new System.Collections.Generic.List<string>();
+                foreach (var argument in arguments)
+                {
+                    quoted.Add(QuoteArgument(argument));
+                }
+
+                using var process = Process.Start(new ProcessStartInfo
+                {
+                    FileName = this.GlobalInstallExePath,
+                    Arguments = string.Join(" ", quoted),
+                    WorkingDirectory = this.GlobalInstallDir,
+                    UseShellExecute = false
+                });
+
+                if (process == null)
+                {
+                    return null;
+                }
+                if (!wait)
+                {
+                    return 0;
+                }
+
+                // A renewal that has to try again can take a while
+                return process.WaitForExit(15 * 60 * 1000) ? process.ExitCode : 0;
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is IOException)
+            {
+                AppLog.Logger.LogWarning(e, "The installation for all users could not be started");
+                return null;
+            }
+        }
+
+        private static string QuoteArgument(string argument)
+        {
+            if (argument.Length > 0 && argument.IndexOfAny(new[] { ' ', '\t', '"' }) < 0)
+            {
+                return argument;
+            }
+
+            // A backslash before a quote would escape it
+            var trailing = argument.Length - argument.TrimEnd('\\').Length;
+            return "\"" + argument.Replace("\"", "\\\"") + new string('\\', trailing) + "\"";
         }
         #endregion
 
