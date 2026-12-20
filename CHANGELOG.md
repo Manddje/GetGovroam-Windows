@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The installation of the certificates and Wi-Fi profiles is written to the log file, and every run starts with the version and the settings
 * Registry setting `VerboseLogging` to log every step
 * Warnings and errors are written to the Windows event log when the app is installed with the `.msi`
+* The automated build also creates the apps, installers and Intune packages for Windows on ARM (`-arm64`), and tests them on Windows on ARM
 
 * Automated build (GitHub Actions) with unit tests, installers and optional signing
 * The packages are added to a release when it is published on GitHub

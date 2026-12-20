@@ -20,6 +20,8 @@ From the root of the repository, after building the solution, the script does th
 build\New-Installer.ps1 -App getgovroam -Exe Govroam.App\bin\x64\Release\net48\getgovroam.exe -Output artifacts [-AutoStart]
 ```
 
+For Windows on ARM, give the executable that is built for ARM64 and add `-Platform arm64`; the package is then `getgovroam-arm64.msi`.
+
 Example:
 
 ```
