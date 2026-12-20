@@ -16,11 +16,13 @@
                        TextAlignment="Center" />
 
             <TextBlock Text="{x:Static lang:Resources.PasswordLabel}" Style="{DynamicResource FieldLabel}" />
-            <PasswordBox b:FocusBinding.IsFocused="true"
+            <PasswordBox AutomationProperties.Name="{x:Static lang:Resources.PasswordLabel}"
+                         b:FocusBinding.IsFocused="true"
                          b:BindablePasswordBox.BindPassword="true"  
                          b:BindablePasswordBox.BoundPassword="{Binding Path=Passphrase, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
             <TextBlock Text="{Binding Status}" 
+                       b:LiveRegion.Announce="True"
                        TextWrapping="Wrap" 
                        TextAlignment="Center" 
                        Margin="0,16,0,0" />

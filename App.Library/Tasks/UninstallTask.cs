@@ -7,7 +7,7 @@ using EduRoam.Localization;
 using Microsoft.Extensions.Logging;
 
 
-using System.Diagnostics;
+using System.Windows;
 
 namespace App.Library.Tasks
 {
@@ -49,26 +49,21 @@ namespace App.Library.Tasks
 
         public static bool Uninstall(bool showMessageBox)
         {
-            // we cannot show a normal message box on success,
-            // since we've dispatched a job to delete the running binary at this point
-            // but we can spawn a PowerShell that will show the success message
-            if (SelfInstaller.DefaultInstance.EnsureIsUserUninstalled())
+            // The message is shown by the application itself, when everything but its own file is removed
+            // and before that file is: the job that deletes the file waits for this process to end.
+            // No other program (like mshta or a script host) is started to show it, those are often
+            // blocked on managed computers.
+            return SelfInstaller.DefaultInstance.EnsureIsUserUninstalled(beforeRemovingFile: () =>
             {
                 if (showMessageBox)
                 {
-                    var messageBoxProcess = new ProcessStartInfo
-                    {
-                        FileName = "mshta",
-                        Arguments = $"vbscript:Execute(\"msgbox \"\"{string.Format(Resources.UninstallNotification, Settings.Settings.ApplicationName)}\"\", 0, \"\"{string.Format(Resources.UninstallNotificationTitle, Settings.Settings.ApplicationName)}\"\":close\")",
-                        WindowStyle = ProcessWindowStyle.Normal, // Shows a console in the taskbar, but it's hidden
-                        CreateNoWindow = true,
-                        WorkingDirectory = "C:\\"
-                    };
-                    Process.Start(messageBoxProcess);
+                    MessageBox.Show(
+                        string.Format(Resources.UninstallNotification, Settings.Settings.ApplicationName),
+                        string.Format(Resources.UninstallNotificationTitle, Settings.Settings.ApplicationName),
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
                 }
-                return true;
-            }
-            return false;
+            });
         }
     }
 }

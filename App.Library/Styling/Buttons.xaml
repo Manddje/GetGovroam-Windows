@@ -120,7 +120,7 @@
     <Style x:Key="RedButtonStyle" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
         <Setter Property="Background" Value="{DynamicResource RedBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource RedBrush}" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -161,7 +161,7 @@
         <Setter Property="Content" Value="{x:Static lang:Resources.ButtonInstall}" />
         <Style.Triggers>
             <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Content" Value="Installed ✔️" />
+                <Setter Property="Content" Value="{x:Static lang:Resources.ButtonInstalled}" />
             </Trigger>
         </Style.Triggers>
     </Style>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.2" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>geteduroam</displayName>
   <description>Instellingen van de geteduroam-app voor Windows</description>
   <resources>
@@ -55,6 +55,26 @@ Deze instelling is alleen beschikbaar voor de computer, en de app leest die alle
 Het log staat in %LOCALAPPDATA%\geteduroam van de gebruiker en zit in het diagnosebestand (menu van de app, of geteduroam.exe /diagnostics).
 
 Als deze instelling is uitgeschakeld of niet is geconfigureerd, logt de app de hoofdstappen en de fouten. De instelling staat aan als die voor de computer of voor de gebruiker is ingeschakeld.</string>
+      <string id="AutoStart">De app tonen bij het aanmelden tot eduroam is ingericht</string>
+      <string id="AutoStart_Explain">Als deze instelling is ingeschakeld, toont de app zich wanneer een gebruiker zich aanmeldt die eduroam nog niet heeft ingericht. Zodra het netwerk is ingericht, wordt bij het aanmelden niets meer getoond.
+
+Hiervoor is de instelling "Organisatie" nodig: zonder die instelling wordt niets getoond. Het werkt voor de app die met de .msi is geïnstalleerd, voor alle gebruikers van de computer.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, start de app alleen als de gebruiker die opent. Een pakket dat met de optie --autostart is gebouwd, toont zich altijd, wat deze instelling ook zegt.</string>
+      <string id="DisableEapConfigFile">Configuratiebestanden (.eap-config) niet toestaan</string>
+      <string id="DisableEapConfigFile_Explain">Als deze instelling is ingeschakeld, kan de gebruiker geen netwerk inrichten vanuit een configuratiebestand: het menu-item om een .eap-config-bestand te laden is verborgen, en een bestand dat met de app wordt geopend, wordt genegeerd. Het netwerk kan dan alleen via de organisaties in de app worden ingericht.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, kan de gebruiker een configuratiebestand laden.</string>
+      <string id="HideRemoveOptions">De menu-items verbergen die de configuratie verwijderen</string>
+      <string id="HideRemoveOptions_Explain">Als deze instelling is ingeschakeld, toont het menu van de app de items om het profiel te verwijderen, de rootcertificaten te verwijderen en de app te verwijderen niet. Gebruik dit als u de app en het netwerk voor de gebruiker beheert.
+
+De opdrachtregelopties voor beheerders, zoals /uninstall, blijven werken.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, toont het menu deze items.</string>
+      <string id="HelpUrl">Helppagina</string>
+      <string id="HelpUrl_Explain">De pagina die "Help" in het menu van de app opent, bijvoorbeeld de pagina van uw eigen helpdesk. Vul een adres in dat met https:// of http:// begint.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, of het adres niet geldig is, wordt de algemene helppagina van geteduroam geopend.</string>
     </stringTable>
     <presentationTable>
       <presentation id="InstitutionId">
@@ -71,6 +91,11 @@ Als deze instelling is uitgeschakeld of niet is geconfigureerd, logt de app de h
         <dropdownList refId="UpdateSource" noSort="true" defaultItem="1">Bron:</dropdownList>
         <textBox refId="UpdateUrl">
           <label>Eigen adres (https), alleen voor de bron "Eigen adres":</label>
+        </textBox>
+      </presentation>
+      <presentation id="HelpUrl">
+        <textBox refId="HelpUrl">
+          <label>Adres van de helppagina:</label>
         </textBox>
       </presentation>
     </presentationTable>

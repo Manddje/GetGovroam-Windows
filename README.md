@@ -36,6 +36,7 @@ Every [release](../../releases) has these files, here for version 4.2.7:
 | `getgovroam-4.2.7.intunewin` | The same installer, packaged as a Windows app (Win32) for Intune |
 | `getgovroam-4.2.7-admx.zip` | Administrative templates (ADMX) for Group Policy and Intune, in English and Dutch |
 | `getgovroam-4.2.7-intune.zip` | Detection and remediation script for Intune Remediations, to monitor the network per user |
+| `getgovroam-4.2.7-SHA256SUMS.txt` | The SHA-256 checksum of every file of the release, to check a download: `Get-FileHash getgovroam-4.2.7.msi` in PowerShell has to give the same value |
 
 The files above are for x64. The files for Windows on ARM have `-arm64` in their name: `getgovroam-4.2.7-arm64.exe`,
 `getgovroam-4.2.7-arm64.msi` and `getgovroam-4.2.7-arm64.intunewin`. A computer with an ARM processor needs these:
@@ -94,11 +95,17 @@ In short:
   | `InstitutionId` | The organisation is chosen for the user |
   | `ProfileId` | The profile of the organisation, when it has more than one |
   | `EmbeddedLogin` | Log in in a window of the app (WebView2), with single sign-on for Microsoft Entra ID |
+  | `AutoStart` | Show the app at logon to users that have no network configuration yet |
+  | `DisableEapConfigFile` | The user cannot load an `.eap-config` file |
+  | `HideRemoveOptions` | Hide the menu items that remove the profile, the root certificates and the app |
+  | `HelpUrl` | The page that *Help* in the menu opens, for example your own helpdesk |
   | `DisableAutoUpdate` | Never check for or install updates |
   | `UpdateSource`, `UpdateUrl` | Where the app looks for updates: off, getgovroam.nl, the GitHub releases (default) or your own server. Only for the computer |
   | `VerboseLogging` | Write every step to the log file |
 
-* An installer built with the *autostart* option starts the app at logon for users that have no network configuration yet.
+* With `AutoStart` on, the installed app shows itself at logon to users that have no network configuration yet.
+  An installer built with the *autostart* option does that without the setting.
+* The app shows one window per user: started again, it brings the window that is there to the front.
 * With `InstitutionId` set the app goes to the login by itself and installs the certificates without a click per certificate.
 * `getgovroam.exe /status` and the scripts in [intune](intune) report per user whether the network is configured and until when the certificate is valid.
 
@@ -117,6 +124,7 @@ The other options:
 | `/refresh` | Renews the client certificate when it is about to expire, `/refresh /force` renews it anyway. Used by the scheduled task. Exit code 0: renewed or nothing to do, 13: the user has to log in again, 20: the server could not be reached |
 | `/cleanup` | Removes the Wi-Fi profile, client certificate and scheduled task of the user. `/cleanup /force` also removes the root certificate |
 | `/autoconfigure` | Shows the app only when `InstitutionId` is set and the user has no network configuration yet. Used at logon |
+| `/autostart` | The same, but only when the setting `AutoStart` is on. What the `.msi` runs at logon |
 | `/diagnostics [file]` | Saves the diagnostics file, on the desktop when no file is given |
 | `/status [file]` | Checks the network configuration of the user and tells the result with its exit code: 0 in order, 10 not configured, 11 expires soon, 12 expired, 13 log in again, 14 Wi-Fi profile missing. With a file the details are saved as JSON |
 
@@ -229,17 +237,25 @@ Every push to a branch is built on Windows by GitHub Actions ([.github/workflows
    Everything is attached to the run as the artifact `windows-app`.
 4. The ARM64 installers are installed on a Windows on ARM machine of GitHub, where the app is started
    and uninstalled again (job `test-arm64`).
+5. The x64 installer is installed over the latest published release, which it has to replace when it is newer and
+   must refuse to replace when it is older. What it leaves on the computer is checked, the app is started with and
+   without the settings for the start at logon, a second start has to end by itself, and it is uninstalled (job `test-x64`).
+
+The unit tests also check that the administrative templates offer exactly the settings the app reads, in both languages.
+Two other workflows keep the repository healthy: CodeQL looks for security problems in the code and the workflows
+(results under *Security* > *Code scanning*), and Dependabot proposes updates of the NuGet packages and the actions once a week.
 
 Start the workflow manually with the option *autostart* for installers that start the app at logon.
 
 **Releasing.** Publish a release on GitHub with the version as its tag, with or without a `v` in front (`4.2.7` or `v4.2.7`).
 The same build then runs for that tag and adds the files listed under [Downloads](#downloads) to the release,
-when the test on ARM64 succeeds.
+when the tests of the installers succeed.
 
 * The packages get the version of the tag, whatever the version in `Directory.Build.props` is.
 * The files of a release have that version in their name. The files of the artifact of a normal build do not (`getgovroam.msi`, `getgovroam-arm64.msi`).
 * Inside an `.intunewin` the installer keeps its name without the version (`getgovroam.msi`), so the install command
   in Intune stays the same for every release.
+* `getgovroam-<version>-SHA256SUMS.txt` has the checksums of all files of the release.
 * A release whose apps are signed also gets `getgovroam-update-amd64.json` and `getgovroam-update-arm64.json`, without
   the version in their name. Apps that the user installed read these from the latest release to find their update.
   An unsigned release does not get them: the apps would refuse the update, so it is not offered.

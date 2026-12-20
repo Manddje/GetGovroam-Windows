@@ -59,7 +59,7 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" FontSize="13" Text="{Binding NotificationText}" />
+                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" FontSize="13" Text="{Binding NotificationText}" b:LiveRegion.Announce="True" />
                 <Button Grid.Column="1" Padding="12,0" Height="28" FontSize="13" Content="{Binding NotificationButtonCaption}" Style="{DynamicResource WhiteButtonStyle}" Command="{Binding NotificationCommand}">
                     <Button.ContextMenu>
                         <ContextMenu IsOpen="{Binding DataCtx.ShowUpdateMenu, Source={StaticResource proxy}}">
@@ -70,8 +70,8 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <Button FontSize="8" Grid.Column="2" Margin="4,0,0,0" Height="28" Width="24" Content="{StaticResource ChevronDownSmallIcon}" Style="{DynamicResource IconButton}" Command="{Binding OpenUpdateMenuCommand}" />
-                <Button Visibility="{Binding NotificationDismiss, Converter={StaticResource BooleanToVisibilityConverter}}" FontSize="10" Grid.Column="3" Height="28" Width="28" Content="{StaticResource CancelMediumIcon}" Style="{DynamicResource IconButton}" Command="{Binding CancelUpdateCommand}" />
+                <Button FontSize="8" Grid.Column="2" Margin="4,0,0,0" Height="28" Width="24" Content="{StaticResource ChevronDownSmallIcon}" Style="{DynamicResource IconButton}" Command="{Binding OpenUpdateMenuCommand}" AutomationProperties.Name="{x:Static lang:Resources.AccessibleMoreOptions}" ToolTip="{x:Static lang:Resources.AccessibleMoreOptions}" />
+                <Button Visibility="{Binding NotificationDismiss, Converter={StaticResource BooleanToVisibilityConverter}}" FontSize="10" Grid.Column="3" Height="28" Width="28" Content="{StaticResource CancelMediumIcon}" Style="{DynamicResource IconButton}" Command="{Binding CancelUpdateCommand}" AutomationProperties.Name="{x:Static lang:Resources.AccessibleDismiss}" ToolTip="{x:Static lang:Resources.AccessibleDismiss}" />
             </Grid>
         </Border>
 
@@ -90,6 +90,7 @@
                    FontSize="{StaticResource Font.Large}"
                    FontWeight="SemiBold"
                    Text="{Binding PageTitle}"
+                   b:LiveRegion.Announce="True"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"
                    TextAlignment="Center" 
@@ -129,6 +130,7 @@
                        HorizontalAlignment="Left"
                        VerticalAlignment="Bottom"
                        RenderOptions.BitmapScalingMode="HighQuality"
+                       AutomationProperties.Name="{Binding AppTitle}"
                        Source="{Binding Converter={StaticResource AppImageConverter}, ConverterParameter=logo.png}" 
                        Visibility="{Binding ShowLogo, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 

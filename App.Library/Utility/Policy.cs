@@ -1,3 +1,5 @@
+using App.Settings;
+
 using Microsoft.Win32;
 
 using System;
@@ -20,61 +22,45 @@ namespace App.Library.Utility;
 /// </summary>
 public static class Policy
 {
-    /// <summary>
-    /// Do not check for, nor install, updates of the application (DWORD, 1 = disabled)
-    /// </summary>
-    public const string DisableAutoUpdateName = "DisableAutoUpdate";
+    public const string DisableAutoUpdateName = PolicyNames.DisableAutoUpdate;
+    public const string InstitutionIdName = PolicyNames.InstitutionId;
+    public const string ProfileIdName = PolicyNames.ProfileId;
+    public const string EmbeddedLoginName = PolicyNames.EmbeddedLogin;
+    public const string VerboseLoggingName = PolicyNames.VerboseLogging;
+    public const string UpdateSourceName = PolicyNames.UpdateSource;
+    public const string UpdateUrlName = PolicyNames.UpdateUrl;
 
     /// <summary>
-    /// Id of the organisation in the discovery, which is selected for the user (string)
+    /// The names of all settings, for the diagnostics. They are described in <see cref="PolicyNames"/>
     /// </summary>
-    public const string InstitutionIdName = "InstitutionId";
+    public static readonly string[] Names = PolicyNames.All;
 
-    /// <summary>
-    /// Id of the profile of the organisation, which is selected for the user (string).
-    /// Not needed when the organisation has one profile.
-    /// </summary>
-    public const string ProfileIdName = "ProfileId";
-
-    /// <summary>
-    /// Show the login page in a window of the application, which logs in with the Windows account
-    /// of the user when the organisation supports that, instead of in the webbrowser (DWORD, 1 = enabled)
-    /// </summary>
-    public const string EmbeddedLoginName = "EmbeddedLogin";
-
-    /// <summary>
-    /// Write every step to the log file, instead of only the main steps and the errors (DWORD, 1 = enabled)
-    /// </summary>
-    public const string VerboseLoggingName = "VerboseLogging";
-
-    /// <summary>
-    /// Where the application looks for updates of itself: off, website, github or custom (string).
-    /// Only read from HKEY_LOCAL_MACHINE.
-    /// </summary>
-    public const string UpdateSourceName = "UpdateSource";
-
-    /// <summary>
-    /// The https address of the update server, for the update source custom (string).
-    /// Only read from HKEY_LOCAL_MACHINE.
-    /// </summary>
-    public const string UpdateUrlName = "UpdateUrl";
-
-    /// <summary>
-    /// The names of all settings, for the diagnostics
-    /// </summary>
-    public static readonly string[] Names =
-    {
-        InstitutionIdName, ProfileIdName, EmbeddedLoginName, DisableAutoUpdateName, UpdateSourceName, UpdateUrlName, VerboseLoggingName
-    };
-
-    /// <summary>
-    /// Settings that decide where executable code is downloaded from. They are only read from
-    /// HKEY_LOCAL_MACHINE: a user, or software running as the user, can write the settings of the user
-    /// and must not be able to point the application to another update server.
-    /// </summary>
-    public static readonly string[] MachineOnlyNames = { UpdateSourceName, UpdateUrlName };
+    /// <inheritdoc cref="PolicyNames.MachineOnly"/>
+    public static readonly string[] MachineOnlyNames = PolicyNames.MachineOnly;
 
     public static bool IsMachineOnly(string name) => Array.IndexOf(MachineOnlyNames, name) >= 0;
+
+    public static bool AutoStart => GetBoolean(PolicyNames.AutoStart);
+
+    public static bool DisableEapConfigFile => GetBoolean(PolicyNames.DisableEapConfigFile);
+
+    public static bool HideRemoveOptions => GetBoolean(PolicyNames.HideRemoveOptions);
+
+    /// <summary>
+    /// The address for the menu item Help, null when not set or not a web address:
+    /// it is opened by Windows, and anything but a web address could start a program
+    /// </summary>
+    public static string? HelpUrl
+    {
+        get
+        {
+            var value = GetString(PolicyNames.HelpUrl);
+            return Uri.TryCreate(value, UriKind.Absolute, out var url)
+                && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp)
+                ? url.AbsoluteUri
+                : null;
+        }
+    }
 
     public static string? UpdateSource => GetString(UpdateSourceName);
 

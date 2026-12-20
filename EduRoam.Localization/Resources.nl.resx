@@ -734,4 +734,25 @@ Foutmelding: {0}</value>
   <data name="AppCommandLineHelpFlagsStatus" xml:space="preserve">
     <value>Controleer de netwerkconfiguratie van de huidige gebruiker. De exitcode geeft het resultaat: 0 is in orde, 10 niet geconfigureerd, 11 verloopt binnenkort, 12 verlopen, 13 opnieuw inloggen, 14 wifi-profiel ontbreekt. Met een bestandsnaam worden de details als JSON opgeslagen</value>
   </data>
+  <data name="AccessibleMenu" xml:space="preserve">
+    <value>Menu</value>
+  </data>
+  <data name="AccessibleMoreOptions" xml:space="preserve">
+    <value>Meer opties</value>
+  </data>
+  <data name="AccessibleDismiss" xml:space="preserve">
+    <value>Deze melding sluiten</value>
+  </data>
+  <data name="AccessibleOrganisations" xml:space="preserve">
+    <value>Organisaties</value>
+  </data>
+  <data name="AccessibleProfiles" xml:space="preserve">
+    <value>Profielen</value>
+  </data>
+  <data name="ButtonInstalled" xml:space="preserve">
+    <value>Geïnstalleerd</value>
+  </data>
+  <data name="AppCommandLineHelpFlagsAutoStart" xml:space="preserve">
+    <value>/autostart  Hetzelfde, maar alleen als de beheerder de instelling AutoStart heeft aangezet. De installer voert dit uit bij het aanmelden</value>
+  </data>
 </root>

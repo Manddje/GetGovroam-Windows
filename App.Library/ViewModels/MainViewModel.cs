@@ -589,7 +589,17 @@ namespace App.Library.ViewModels
             }
         }
 
-        public bool CanEapFileBeLoaded => true;
+        public bool CanEapFileBeLoaded => !Policy.DisableEapConfigFile;
+
+        /// <summary>
+        /// The menu item to load a configuration file; an administrator can take it away
+        /// </summary>
+        public bool ShowLoadEapFile => !Policy.DisableEapConfigFile;
+
+        /// <summary>
+        /// The menu items that remove the profile, the root certificates and the application; an administrator can take them away
+        /// </summary>
+        public bool ShowRemoveOptions => !Policy.HideRemoveOptions;
 
         /// <summary>
 		/// Asks the user to supply a .eap-config file.
@@ -712,7 +722,8 @@ namespace App.Library.ViewModels
 
         public void OpenHelp()
         {
-            var helpUrl = Settings.Settings.HelpUrl;
+            // The help of the organisation, when the administrator set one
+            var helpUrl = Policy.HelpUrl ?? Settings.Settings.HelpUrl;
 
             if (!string.IsNullOrWhiteSpace(helpUrl))
             {

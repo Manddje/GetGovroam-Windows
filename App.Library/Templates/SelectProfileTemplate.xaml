@@ -12,6 +12,7 @@
             
             <ListBox
                 x:Name="lbProfiles"
+                AutomationProperties.Name="{x:Static lang:Resources.AccessibleProfiles}"
                 Grid.Row="1"
                 Margin="0"
                 ItemContainerStyle="{DynamicResource ListBoxItemStyle}"

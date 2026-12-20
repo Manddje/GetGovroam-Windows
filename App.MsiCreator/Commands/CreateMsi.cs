@@ -95,15 +95,15 @@ namespace App.MsiCreator.Commands
                 new RegValue(RegistryHive.LocalMachine, eventSource, "TypesSupported", 7)
             };
 
-            if (autoStart)
-            {
-                // Run for every user that logs on; the application decides if there is something to do
-                regValues.Add(new RegValue(
-                    RegistryHive.LocalMachine,
-                    @"Software\Microsoft\Windows\CurrentVersion\Run",
-                    appTemplate.AppTitle,
-                    $"\"[INSTALLDIR]{exePath.Name}\" /autoconfigure"));
-            }
+            // Run for every user that logs on; the application decides if there is something to do.
+            // Built with the option to start automatically it always looks (/autoconfigure), otherwise
+            // only when the administrator turned the setting "AutoStart" on (/autostart). That way the
+            // same package serves both, and the choice is made with a policy instead of at build time.
+            regValues.Add(new RegValue(
+                RegistryHive.LocalMachine,
+                @"Software\Microsoft\Windows\CurrentVersion\Run",
+                appTemplate.AppTitle,
+                $"\"[INSTALLDIR]{exePath.Name}\" {(autoStart ? "/autoconfigure" : "/autostart")}"));
 
             project.RegValues = regValues.ToArray();
 

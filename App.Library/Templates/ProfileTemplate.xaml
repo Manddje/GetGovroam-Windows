@@ -24,6 +24,7 @@
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"
                    Source="{Binding ProfileImage}" Stretch="Uniform"
+                   AutomationProperties.Name="{Binding Name}"
                    Visibility="{Binding ShowProfileImage, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <WebBrowser Grid.Row="0" 
                         MaxHeight="50" 

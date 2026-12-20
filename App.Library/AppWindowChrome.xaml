@@ -64,6 +64,8 @@
                                     Width="36"
                                     Height="24"
                                     Command="{Binding OpenSystemMenuCommand}"
+                                    AutomationProperties.Name="{x:Static lang:Resources.AccessibleMenu}"
+                                    ToolTip="{x:Static lang:Resources.AccessibleMenu}"
                                     shell:WindowChrome.IsHitTestVisibleInChrome="True"
                                     Style="{DynamicResource TitleBarButton}">
                                 <Button.ContextMenu>
@@ -72,9 +74,10 @@
                                               Command="{Binding DataCtx.OpenHelpCommand, Source={StaticResource proxy}}"/>
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemDiagnostics}"
                                               Command="{Binding DataCtx.SaveDiagnosticsCommand, Source={StaticResource proxy}}"/>
-                                        <Separator/>
+                                        <Separator Visibility="{Binding DataCtx.ShowLoadEapFile, Converter={StaticResource BooleanToVisibilityConverter}, Source={StaticResource proxy}}"/>
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemLoadEAP}" 
                                               Command="{Binding DataCtx.LoadEapFileCommand, Source={StaticResource proxy}}"
+                                              Visibility="{Binding DataCtx.ShowLoadEapFile, Converter={StaticResource BooleanToVisibilityConverter}, Source={StaticResource proxy}}"
                                               IsEnabled="{Binding DataCtx.CanEapFileBeLoaded, Source={StaticResource proxy}}"/>
                                         <Separator/>
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemRefresh}" 
@@ -83,14 +86,17 @@
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemReauthenticate}" 
                                               Command="{Binding DataCtx.ReauthenticateCommand, Source={StaticResource proxy}}"
                                               IsEnabled="{Binding DataCtx.IsReauthenticatePossible, Source={StaticResource proxy}}"/>
-                                        <Separator/>
+                                        <Separator Visibility="{Binding DataCtx.ShowRemoveOptions, Converter={StaticResource BooleanToVisibilityConverter}, Source={StaticResource proxy}}"/>
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemRemoveProfile}" 
+                                              Visibility="{Binding DataCtx.ShowRemoveOptions, Converter={StaticResource BooleanToVisibilityConverter}, Source={StaticResource proxy}}"
                                               Command="{Binding DataCtx.RemoveProfileCommand, Source={StaticResource proxy}}"
                                               IsEnabled="{Binding DataCtx.CanProfileBeRemoved, Source={StaticResource proxy}}"/>
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemRemoveCertificates}" 
+                                              Visibility="{Binding DataCtx.ShowRemoveOptions, Converter={StaticResource BooleanToVisibilityConverter}, Source={StaticResource proxy}}"
                                               Command="{Binding DataCtx.RemoveCertificatesCommand, Source={StaticResource proxy}}"
                                               IsEnabled="{Binding DataCtx.CanCertificatesBeRemoved, Source={StaticResource proxy}}"/>
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemUninstall}" 
+                                              Visibility="{Binding DataCtx.ShowRemoveOptions, Converter={StaticResource BooleanToVisibilityConverter}, Source={StaticResource proxy}}"
                                               Command="{Binding DataCtx.UninstallCommand, Source={StaticResource proxy}}"
                                               IsEnabled="{Binding DataCtx.CanAppBeUninstalled, Source={StaticResource proxy}}"/>
                                     </ContextMenu>

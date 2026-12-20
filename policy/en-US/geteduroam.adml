@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.1" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.2" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
   <displayName>geteduroam</displayName>
   <description>Settings of the geteduroam app for Windows</description>
   <resources>
@@ -55,6 +55,26 @@ This setting is only available for the computer, and the app only reads it from 
 The log is in %LOCALAPPDATA%\geteduroam of the user and is part of the diagnostics file (menu of the app, or geteduroam.exe /diagnostics).
 
 When this setting is disabled or not configured, the app logs the main steps and the errors. The setting is on when it is enabled for the computer or for the user.</string>
+      <string id="AutoStart">Show the app at logon until eduroam is configured</string>
+      <string id="AutoStart_Explain">When this setting is enabled, the app shows itself when a user logs on who has not configured eduroam yet. Once the network is configured, nothing is shown at logon any more.
+
+This needs the setting "Organisation": without it nothing is shown. It works for the app that is installed with the .msi, for all users of the computer.
+
+When this setting is disabled or not configured, the app only starts when the user opens it. A package that was built with the option --autostart always shows itself, whatever this setting says.</string>
+      <string id="DisableEapConfigFile">Do not allow configuration files (.eap-config)</string>
+      <string id="DisableEapConfigFile_Explain">When this setting is enabled, the user cannot configure a network from a configuration file: the menu item "Load .eap-config file" is hidden, and a file that is opened with the app is ignored. The network can then only be configured through the organisations in the app.
+
+When this setting is disabled or not configured, the user can load a configuration file.</string>
+      <string id="HideRemoveOptions">Hide the menu items that remove the configuration</string>
+      <string id="HideRemoveOptions_Explain">When this setting is enabled, the menu of the app does not show "Remove profile", "Remove root certificates" and "Uninstall". Use it when the app and the network are managed for the user.
+
+The command-line options for administrators, such as /uninstall, keep working.
+
+When this setting is disabled or not configured, the menu shows these items.</string>
+      <string id="HelpUrl">Help page</string>
+      <string id="HelpUrl_Explain">The page that "Help" in the menu of the app opens, for example the page of your own helpdesk. Fill in an address that starts with https:// or http://.
+
+When this setting is disabled or not configured, or the address is not valid, the general help page of geteduroam is opened.</string>
     </stringTable>
     <presentationTable>
       <presentation id="InstitutionId">
@@ -71,6 +91,11 @@ When this setting is disabled or not configured, the app logs the main steps and
         <dropdownList refId="UpdateSource" noSort="true" defaultItem="1">Source:</dropdownList>
         <textBox refId="UpdateUrl">
           <label>Own address (https), only for the source "Own address":</label>
+        </textBox>
+      </presentation>
+      <presentation id="HelpUrl">
+        <textBox refId="HelpUrl">
+          <label>Address of the help page:</label>
         </textBox>
       </presentation>
     </presentationTable>

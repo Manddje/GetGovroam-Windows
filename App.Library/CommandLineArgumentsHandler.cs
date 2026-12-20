@@ -41,100 +41,26 @@ namespace App.Library
         {
             ExitCode = 1;
 
-            if (args.Length == 0 || (args.Length == 2 && "-ToastActivated -Embedding".Equals(String.Join(" ", args)))) {
-                // When the Toast button is pressed, we get these arguments
-                // If we actually want to have different kinds of Toast buttons,
-                // we should do something smarter here, but for now the button just launches the app.
+            var arguments = Settings.AppCommandLine.Parse(args);
+            var force = arguments.Force;
+            var verbose = arguments.Verbose;
+            var action = arguments.Action;
+
+            if (action == null)
+            {
+                if (arguments.EapConfigFile != null)
+                {
+                    if (Utility.Policy.DisableEapConfigFile)
+                    {
+                        Utility.AppLog.Logger.LogWarning("The file {File} is not opened: opening an .eap-config file is turned off by the administrator", arguments.EapConfigFile);
+                    }
+                    else
+                    {
+                        Settings.Settings.EapConfigFileLocation = arguments.EapConfigFile;
+                    }
+                }
 
                 return false; // continue to app
-            }
-            // We use / flags, and Toast uses -ToastActivated -Embedding
-            // So probably best to not assume that an argument starting with - is a file name
-            if (args[0][0] != '/' && args[0][0] != '-')
-            {
-                Settings.Settings.EapConfigFileLocation = args[0];
-                return false; // continue to app
-            }
-
-            var force = false;
-            Boolean? verbose = null;
-            string action = null;
-            string diagnosticsPath = null;
-            string statusPath = null;
-
-            for(var i=0;i<args.Length;i++) switch (args[i].ToLowerInvariant())
-            {
-                case "/force":
-                    force = true;
-                    break;
-
-                case "/silent":
-                    verbose = false;
-                    break;
-
-                case "/verbose":
-                    verbose = true;
-                    break;
-
-                case "/install":
-                case "/uninstall":
-                case "/certificate-notify":
-                case "/close":
-                case "/refresh":
-                case "/cleanup":
-                case "/autoconfigure":
-                case "/help":
-                    action = action == null ? args[i].ToLowerInvariant() : "/help";
-                    break;
-
-                case "/diagnostics":
-                    action = action == null ? "/diagnostics" : "/help";
-                    // Optionally followed by the file to write
-                    if (i + 1 < args.Length && args[i + 1].Length > 0 && args[i + 1][0] != '/')
-                    {
-                        diagnosticsPath = args[++i];
-                    }
-                    break;
-
-                case "/status":
-                    action = action == null ? "/status" : "/help";
-                    // Optionally followed by the file to write
-                    if (i + 1 < args.Length && args[i + 1].Length > 0 && args[i + 1][0] != '/')
-                    {
-                        statusPath = args[++i];
-                    }
-                    break;
-
-                case "/force-refresh":
-                case "/refresh-force":
-                    force = true;
-                    action = action == null ? "/refresh" : "/help";
-                    break;
-
-                case "/check-certificate":
-                    action = action == null ? "/certificate-notify" : "/help";
-                    break;
-
-                case "/background":
-                    action = action == null ? "/close" : "/help";
-                    break;
-
-                case "/?":
-                default:
-                    action = "/help";
-                    break;
-            }
-
-            // Prevent /force on actions that don't support it
-            if (force) switch (action)
-            {
-                case "/install":
-                case "/uninstall":
-                case "/autoconfigure":
-                case "/status":
-                case null:
-                    action = "/help";
-                    break;
             }
 
             switch (action)
@@ -145,11 +71,12 @@ namespace App.Library
                 case "/refresh": return await RefreshCertificate(force, verbose ?? false);
                 case "/certificate-notify": CertificateToast(force || (verbose ?? false)); ExitCode = 0; return true;
                 case "/autoconfigure": StartedByAutoConfigure = NeedsConfiguration(); return !StartedByAutoConfigure;
-                case "/diagnostics": ExitCode = SaveDiagnostics(diagnosticsPath, showResult: verbose ?? diagnosticsPath == null) ? 0 : 1; return true;
-                case "/status": ExitCode = Status(statusPath); return true;
+                // What the .msi runs at logon: only does something when the administrator turned it on
+                case "/autostart": StartedByAutoConfigure = Utility.Policy.AutoStart && NeedsConfiguration(); return !StartedByAutoConfigure;
+                case "/diagnostics": ExitCode = SaveDiagnostics(arguments.Path!, showResult: verbose ?? arguments.Path == null) ? 0 : 1; return true;
+                case "/status": ExitCode = Status(arguments.Path!); return true;
                 case "/close": return true;
                 case "/help":
-                case null:
                 default:
                     ShowHelpText();
                     return true;
@@ -345,6 +272,7 @@ namespace App.Library
                         "      /cleanup :",
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsCleanup),
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsAutoConfigure),
+                        HelpTextIndent(Resources.AppCommandLineHelpFlagsAutoStart),
                         "      /diagnostics [file] :",
                         HelpTextIndent(Resources.AppCommandLineHelpFlagsDiagnostics),
                         "      /status [file] :",
