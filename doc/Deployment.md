@@ -176,6 +176,21 @@ Every user starts the app once (or it is started for them, see above) and logs i
 
 There is no mode that configures the network without the user.
 
+**The private key is kept in the TPM** when the computer has one. The key of the client certificate then cannot
+be read or copied: the login to the network only works from this computer, also for someone who got hold of the
+files or the Windows account of the user. Nothing has to be set for this, and the certificate stays the certificate
+of the user, in the certificate store of the user.
+
+* Without a TPM, or when the TPM does not take the key or does not sign with it the way a server accepts (the app
+  tries that once before it uses the key), the key is kept by Windows on disk, protected with the Windows account,
+  as in older versions. The network works either way.
+* The server makes the key and sends it with the certificate, over https. The key is moved into the TPM when the
+  certificate is installed, and no copy is kept outside it.
+* A user who was configured by an older version gets the key in the TPM with the next renewal of the certificate,
+  or right away with `getgovroam.exe /refresh /force`.
+* Where the key is kept is in the log file, in the diagnostics file and in `keyProtection` of `/status`
+  (`tpm` or `software`), see [Monitoring with Intune](#7-monitoring-with-intune).
+
 **With `InstitutionId` set the app does not wait for the user where there is nothing to choose:**
 
 * A user without a network configuration who starts the app goes straight to the login, instead of to the start page
@@ -260,6 +275,7 @@ With a file name the details are saved as JSON:
   "certificateValidUntil": "2027-01-05T10:00:00+01:00",
   "daysLeft": 15,
   "wifiProfileInstalled": true,
+  "keyProtection": "tpm",
   "renewal": {
     "automatic": true,
     "needsLogin": true,
@@ -273,6 +289,8 @@ With a file name the details are saved as JSON:
 ```
 
 `wifiProfileInstalled` is `null` when Windows cannot tell, for example on a computer without a Wi-Fi adapter.
+`keyProtection` tells where the private key of the client certificate is kept: `tpm` when it cannot leave the computer,
+`software` when Windows keeps it on disk.
 The file has the name of the user and the computer, and no passwords, keys or tokens.
 
 ### Remediations

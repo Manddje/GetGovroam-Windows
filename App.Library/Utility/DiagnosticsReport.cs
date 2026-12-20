@@ -297,8 +297,27 @@ public static class DiagnosticsReport
         }
     }
 
+    /// <summary>
+    /// Where Windows keeps the private key of a certificate
+    /// </summary>
+    private static string KeyLocation(X509Certificate2 certificate)
+    {
+        if (!certificate.HasPrivateKey)
+        {
+            return string.Empty;
+        }
+
+        var provider = EduRoam.Connect.Install.PlatformKey.ProviderOf(certificate);
+        return EduRoam.Connect.Install.PlatformKey.IsInPlatform(certificate)
+            ? $", in the TPM ({provider})"
+            : $", kept by Windows on disk ({provider ?? "unknown provider"})";
+    }
+
     private static void WriteCertificates(StringBuilder text)
     {
+        text.AppendLine($"TPM: {EduRoam.Connect.Install.PlatformKey.Describe() ?? "none that can be used"}");
+        text.AppendLine();
+
         var certificates = RegistryStore.Instance.InstalledCertificates;
         if (certificates.Count == 0)
         {
@@ -321,7 +340,7 @@ public static class DiagnosticsReport
 
                 text.AppendLine(found.Count == 0
                     ? "  In Windows:  NO, it was removed"
-                    : $"  In Windows:  yes{(certificate.StoreName == StoreName.My ? $", private key present: {YesNo(found[0].HasPrivateKey)}" : string.Empty)}");
+                    : $"  In Windows:  yes{(certificate.StoreName == StoreName.My ? $", private key present: {YesNo(found[0].HasPrivateKey)}{KeyLocation(found[0])}" : string.Empty)}");
             }
             catch (System.Security.Cryptography.CryptographicException e)
             {

@@ -122,8 +122,13 @@ namespace EduRoam.Connect.Eap
         /// <summary>
         /// Converts the client certificate base64 data to a X509Certificate2 object
         /// </summary>
+        /// <param name="persistKey">
+        /// True to have Windows keep the private key, for the certificate that is installed.
+        /// Otherwise Windows removes the key again when the certificate is disposed: to read
+        /// the certificate, no copy of the key has to stay behind.
+        /// </param>
         /// <returns>X509Certificate2 if any. Null if non exist or the passphrase is incorrect</returns>
-        public X509Certificate2? ClientCertificateAsX509Certificate2()
+        public X509Certificate2? ClientCertificateAsX509Certificate2(bool persistKey = false)
         {
             if (string.IsNullOrEmpty(this.ClientCertificate))
             {
@@ -135,7 +140,7 @@ namespace EduRoam.Connect.Eap
                 var cert = new X509Certificate2(
                     Convert.FromBase64String(this.ClientCertificate),
                     this.ClientCertificatePassphrase,
-                    X509KeyStorageFlags.PersistKeySet);
+                    persistKey ? X509KeyStorageFlags.PersistKeySet : X509KeyStorageFlags.DefaultKeySet);
 
                 // sets the friendly name of certificate
                 if (string.IsNullOrEmpty(cert.FriendlyName))

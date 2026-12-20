@@ -118,6 +118,8 @@ In short:
   An installer built with the *autostart* option does that without the setting.
 * The app shows one window per user: started again, it brings the window that is there to the front.
 * With `InstitutionId` set the app goes to the login by itself and installs the certificates without a click per certificate.
+* The private key of the client certificate is kept in the TPM when the computer has one, so it cannot be copied
+  to another computer. Without a TPM it is kept by Windows on disk, as before.
 * `getgovroam.exe /status` and the scripts in [intune](intune) report per user whether the network is configured and until when the certificate is valid.
 
 The installer itself is described in [doc/MSICreator.md](doc/MSICreator.md).

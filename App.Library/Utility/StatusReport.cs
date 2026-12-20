@@ -74,6 +74,12 @@ public static class StatusReport
         /// <summary>Null when it cannot be determined, for example without a Wi-Fi adapter</summary>
         public bool? WifiProfileInstalled { get; set; }
 
+        /// <summary>
+        /// Where the private key of the client certificate is kept: "tpm" (it cannot leave this computer)
+        /// or "software" (kept by Windows on disk). Null without a client certificate.
+        /// </summary>
+        public string? KeyProtection { get; set; }
+
         public Renewal Renewal { get; set; } = new();
 
         /// <summary>Installed in Program Files, so updated by deploying a newer package</summary>
@@ -118,6 +124,7 @@ public static class StatusReport
             CertificateValidUntil = identity?.NotAfter,
             DaysLeft = identity?.NotAfter == null ? null : (int)Math.Floor((identity.Value.NotAfter.Value - now).TotalDays),
             WifiProfileInstalled = wifiProfileInstalled,
+            KeyProtection = identity == null ? null : EduRoam.Connect.Install.CertificateStore.ClientKeyProtection(),
             Renewal = new Renewal
             {
                 Automatic = store.IsRefreshable,
