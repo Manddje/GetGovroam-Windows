@@ -1,18 +1,49 @@
-# eduroam app for Windows
+# geteduroam and getgovroam for Windows
 
-This application helps set up eduroam on end-users' computers by automatically fetching and installing the required certificates.
+These applications set up eduroam or govroam on a Windows computer: the user chooses their organisation and logs in,
+and the app installs the Wi-Fi profile and the certificates. Both apps are built from this one codebase:
 
-## Structure
+| App | Network | Discovery |
+| --- | --- | --- |
+| `geteduroam` | eduroam | `https://discovery.eduroam.app/v3/discovery.json` |
+| `getgovroam` | govroam | `https://getgovroam.nl/v3/discovery.json` |
 
-* **Eduroam.App**:           The "geteduroam" app: branding (`Brand.cs`), styling and logos.
-* **Govroam.App**:           The "getgovroam" app: branding (`Brand.cs`), styling and logos.
-* **Roam.App**:              Startup code and project settings shared by both apps.
-* **App.Library**:           The WPF graphical user interface
-* **App.Settings**:          The settings that differ per app
-* **App.MsiCreator**:        Creates an `.msi` for managed deployment, see [doc/MSICreator.md](doc/MSICreator.md)
-* **EduRoam.CLI**:           The "eduroam" command line interface
-* **EduRoam.Connect**:       The logic interfacing with the discovery api, and the logic to parse and configure the various profiles into windows.
-* **EduRoam.Localization**:  The localization resources
+Only wireless networks are configured; wired 802.1X is not supported.
+
+## Contents
+
+* [Downloads](#downloads)
+* [Supported authentication modes](#supported-authentication-modes)
+* [Installation](#installation)
+* [Managed deployment](#managed-deployment)
+* [Command line](#command-line)
+* [Troubleshooting](#troubleshooting)
+* [Structure](#structure)
+* [Building](#building)
+* [Automated build and releases](#automated-build-and-releases)
+* [Signing](#signing)
+* [Dependencies](#dependencies)
+* [License](#license)
+
+## Downloads
+
+Every [release](../../releases) has these files per app, here for getgovroam 4.2.7:
+
+| File | What it is |
+| --- | --- |
+| `getgovroam-4.2.7.exe` | The app, for a user to start themselves |
+| `getgovroam-4.2.7.msi` | Installer for all users of a computer, for managed deployment |
+| `getgovroam-4.2.7.intunewin` | The same installer, packaged as a Windows app (Win32) for Intune |
+| `getgovroam-4.2.7-admx.zip` | Administrative templates (ADMX) for Group Policy and Intune, in English and Dutch |
+
+The files above are for x64. The files for Windows on ARM have `-arm64` in their name: `getgovroam-4.2.7-arm64.exe`,
+`getgovroam-4.2.7-arm64.msi` and `getgovroam-4.2.7-arm64.intunewin`. A computer with an ARM processor needs these:
+the x64 app starts there, but tells the user it is the wrong version and does not configure the network.
+
+Requirements:
+
+* x64: Windows 10 or 11. The app uses .NET Framework 4.8, which is part of Windows.
+* ARM64: Windows 11 on ARM, which has .NET Framework 4.8.1 (the first version that runs on ARM64).
 
 ## Supported authentication modes
 
@@ -30,31 +61,104 @@ This is a limitation set by Windows.
 
 For all modes, you can also install Hotspot 2.0.
 
-
 ## Installation
 
-Started from any folder, the app installs itself, after a change to the system has been made, to `%LOCALAPPDATA%\geteduroam`.
-It adds itself to the installed programs and registers a task with the task scheduler that renews the client certificate before it expires.
+There are two ways to install the app.
 
-For managed computers the app can be installed for all users with an `.msi`, and configured through the registry.
-See [doc/Deployment.md](doc/Deployment.md).
+**By the user.** Started from any folder, the app installs itself, after a change to the system has been made,
+to `%LOCALAPPDATA%\<app>` (for example `%LOCALAPPDATA%\getgovroam`). It adds itself to the installed programs,
+registers a scheduled task that renews the client certificate before it expires, and updates itself.
+An update is only installed when it is downloaded over https and signed by the same publisher.
 
-Only wireless networks are configured; wired 802.1X is not supported.
+**By the administrator.** The `.msi` installs the app for all users in `%ProgramFiles%\<app>` and adds a start menu entry.
+The app recognises this as a managed installation: it does not copy itself to the user profile and does not update itself.
+See [Managed deployment](#managed-deployment).
 
+In both cases every user logs in once in the app; there is no mode that configures the network without the user.
 
-## Getting started
+## Managed deployment
+
+[doc/Deployment.md](doc/Deployment.md) describes how to offer the app on managed computers with Intune or Group Policy:
+the package and its install and detection settings, the settings, single sign-on, network requirements, removal and troubleshooting.
+In short:
+
+* Deploy the `.msi` or the `.intunewin` of a release; the ARM64 package for computers with an ARM processor.
+* Configure the app with registry values under `Software\Policies\<app>`, by hand or with the administrative templates in [policy](policy):
+
+  | Setting | Meaning |
+  | --- | --- |
+  | `InstitutionId` | The organisation is chosen for the user |
+  | `ProfileId` | The profile of the organisation, when it has more than one |
+  | `EmbeddedLogin` | Log in in a window of the app (WebView2), with single sign-on for Microsoft Entra ID |
+  | `DisableAutoUpdate` | Never check for or install updates |
+  | `VerboseLogging` | Write every step to the log file |
+
+* An installer built with the *autostart* option starts the app at logon for users that have no network configuration yet.
+
+The installer itself is described in [doc/MSICreator.md](doc/MSICreator.md).
+
+## Command line
+
+The app shows its window when started without arguments, and opens an `.eap-config` file given as its argument.
+The other options:
+
+| Option | What it does |
+| --- | --- |
+| `/help`, `/?` | Shows the options |
+| `/install` | Installs the app for the user. Add `/verbose` to show the result |
+| `/uninstall` | Removes the app of the user. Add `/silent` to not ask or show anything |
+| `/refresh` | Renews the client certificate when it is about to expire, `/refresh /force` renews it anyway. Used by the scheduled task |
+| `/cleanup` | Removes the Wi-Fi profile, client certificate and scheduled task of the user. `/cleanup /force` also removes the root certificate |
+| `/autoconfigure` | Shows the app only when `InstitutionId` is set and the user has no network configuration yet. Used at logon |
+| `/diagnostics [file]` | Saves the diagnostics file, on the desktop when no file is given |
+
+`EduRoam.CLI` is a separate command line interface (`eduroam-cli.exe`) with the commands `list`, `show`, `connect`,
+`status`, `refresh`, `remove`, `install` and `uninstall`; `eduroam-cli -?` describes them.
+
+## Troubleshooting
+
+* **Diagnostics file.** *Save diagnostics for the helpdesk...* in the menu of the app, or `/diagnostics`, saves a `.zip`
+  with the log files and the state of the Wi-Fi profiles, certificates and scheduled tasks. It has no passwords, private keys or tokens.
+* **Log file.** One per day in `%LOCALAPPDATA%\<app>\<app>-<date>.log`, kept for two weeks. `VerboseLogging` adds the details.
+* **Windows event log.** Warnings and errors are written to the Application log with the name of the app as source,
+  when the app is installed with the `.msi`.
+
+See [chapter 7 of doc/Deployment.md](doc/Deployment.md#7-troubleshooting) for what is in the diagnostics file and for common causes.
+
+## Structure
+
+| Folder | Contents |
+| --- | --- |
+| `Eduroam.App` | The geteduroam app: branding (`Brand.cs`), styling and logos |
+| `Govroam.App` | The getgovroam app: branding (`Brand.cs`), styling and logos |
+| `Roam.App` | Startup code and project settings shared by both apps |
+| `App.Library` | The WPF user interface, self-installation, updates, policy settings, logging and diagnostics |
+| `App.Settings` | The settings that differ per app |
+| `App.MsiCreator` | Creates the `.msi` for managed deployment, see [doc/MSICreator.md](doc/MSICreator.md) |
+| `EduRoam.CLI` | The command line interface |
+| `EduRoam.Connect` | The logic that talks to the discovery and the login, and that parses the profiles and configures them in Windows |
+| `EduRoam.Localization` | The texts of the apps in all languages |
+| `policy` | The administrative templates (`.admx`, and `.adml` in `en-US` and `nl-NL`) of both apps |
+| `build` | The scripts that sign (`Sign.ps1`) and that create the installer (`New-Installer.ps1`) and the Intune package (`New-IntunePackage.ps1`) |
+| `test` | The unit tests (`EduRoam.Connect.Tests`) and `.eap-config` files to test with, see [test/Readme.md](test/Readme.md) |
+| `doc` | The documentation and the program flow |
+
+Something that exists per app (installer template, Intune package, policy template) is made for both apps.
+A new policy setting needs `App.Library/Utility/Policy.cs`, both `.admx` files, all `.adml` files and [doc/Deployment.md](doc/Deployment.md).
+
+## Building
 
 ### Prerequisites
 
- * Visual Studio 2022 or later, or the [.NET SDK](https://dotnet.microsoft.com/download) (10 or later)
- * To build the installer: Windows (WiX only runs there)
+* Visual Studio 2022 or later, or the [.NET SDK](https://dotnet.microsoft.com/download) (10 or later)
+* To create the installer: Windows (WiX only runs there)
 
-### Building
+### Build
 
 The apps and the command line interface are built for two frameworks:
 
- * `net48`: .NET Framework 4.8, which is part of Windows. One self-contained executable; this is the version that is distributed.
- * `net10.0-windows10.0.18362.0`: modern .NET, which needs the .NET Desktop Runtime on the computer or a self-contained publish.
+* `net48`: .NET Framework 4.8, which is part of Windows. One self-contained executable; this is the version that is distributed.
+* `net10.0-windows10.0.18362.0`: modern .NET, which needs the .NET Desktop Runtime on the computer or a self-contained publish.
 
 ```
 dotnet build EduroamApp.sln -c Release -p:Platform=x64
@@ -63,12 +167,15 @@ dotnet build EduroamApp.sln -c Release -p:Platform=x64
 creates `Govroam.App\bin\x64\Release\net48\getgovroam.exe` (and likewise `geteduroam.exe`).
 This executable can be run independently from the rest of the solution.
 
+For Windows on ARM, build with `-p:Platform=ARM64`; the executables are then in `bin\ARM64\Release\net48`.
+
 For modern .NET as one file without a runtime on the computer:
 
 ```
 dotnet publish Govroam.App -c Release -f net10.0-windows10.0.18362.0 -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
+Use `-r win-arm64` for Windows on ARM.
 
 ### Tests
 
@@ -78,65 +185,92 @@ dotnet test test/EduRoam.Connect.Tests
 
 The tests of code that uses Windows itself are skipped on other systems.
 
+### Installer and Intune package
+
+After building the solution, on Windows:
+
+```
+build\New-Installer.ps1 -App getgovroam -Exe Govroam.App\bin\x64\Release\net48\getgovroam.exe -Output artifacts
+build\New-IntunePackage.ps1 -Msi artifacts\getgovroam.msi -Output artifacts
+```
+
+Add `-AutoStart` for an installer that starts the app at logon, and `-Platform arm64` with the ARM64 executable
+for Windows on ARM. See [doc/MSICreator.md](doc/MSICreator.md).
+
 ### Version
 
-The version of the applications is set in one place: `Directory.Build.props`.
+The version of the applications is set in one place: `Directory.Build.props`. A release takes its version from its tag instead, see below.
 
-### Automated build
+## Automated build and releases
 
-Every push is built on Windows by GitHub Actions (`.github/workflows/build.yml`): the solution is built,
-the tests are run and the installers and their Intune packages (`.intunewin`) are created. They are attached to the run
-as the artifact `windows-app`. Start the workflow manually with the option *autostart* for installers
-that start the app at logon.
+Every push to a branch is built on Windows by GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)):
 
-The build signs the executables and installers when these repository secrets are set:
+1. The solution is built for x64 and for ARM64 and the unit tests are run.
+2. The apps are checked: each writes its diagnostics file, and each executable has the right platform.
+3. The installers, their Intune packages and the policy templates are created.
+   Everything is attached to the run as the artifact `windows-app`.
+4. The ARM64 installers are installed on a Windows on ARM machine of GitHub, where the apps are started
+   and uninstalled again (job `test-arm64`).
 
- * `SIGNING_CERTIFICATE`: the code signing certificate with its private key (`.pfx`), base64 encoded
- * `SIGNING_CERTIFICATE_PASSWORD`: the password of the `.pfx`
+Start the workflow manually with the option *autostart* for installers that start the app at logon.
 
-Without them the build is not signed. A certificate on a hardware token or in a cloud HSM cannot be
-exported to a `.pfx`; sign by hand as described below, or replace `build\Sign.ps1` by the tool of your signing service.
-The same scripts can be used on your own computer: `build\Sign.ps1` and `build\New-Installer.ps1`.
+**Releasing.** Publish a release on GitHub with the version as its tag, with or without a `v` in front (`4.2.7` or `v4.2.7`).
+The same build then runs for that tag and adds the files listed under [Downloads](#downloads) to the release,
+when the test on ARM64 succeeds.
 
+* The packages get the version of the tag, whatever the version in `Directory.Build.props` is.
+* The files of a release have that version in their name. The files of the artifact of a normal build do not (`getgovroam.msi`, `getgovroam-arm64.msi`).
+* Inside an `.intunewin` the installer keeps its name without the version (`getgovroam.msi`), so the install command
+  in Intune stays the same for every release.
 
 ## Signing
 
-When you have a hardware token, you can sign the application
+Code signing is built into the automated build, and is off until a certificate is available.
+The build signs the executables and the installers when these repository secrets are set:
 
- * Download and install the [Microsoft Windows SDK 10](https://developer.microsoft.com/en-us/windows/downloads/windows-10-sdk)
-   * You need to install the **Windows SDK Signing Tools for Desktop Apps** feature, you can disable all the other features
- * Go to **C:\Program Files (x86)\Windows Kits\10\bin** and find the latest **10.x** version, at the time of writing it's **10.0.18362.0**
- * Inside the **10.x** folder, there's a folder **x64** and in there is a file **signtool.exe**
+* `SIGNING_CERTIFICATE`: the code signing certificate with its private key (`.pfx`), base64 encoded
+* `SIGNING_CERTIFICATE_PASSWORD`: the password of the `.pfx`
 
-(actually, just go to **C:\Program Files(x86)** and search for **signtool.exe** and use the one that's in an **x64** directory)
+Without them the build is the same, but nothing is signed. Note that Windows SmartScreen warns the user about an unsigned app,
+and that the app only updates itself to a version that is signed by the same publisher.
 
-Sign by running in the directory containing geteduroam.exe/getgovroam.exe:
+`build\Sign.ps1` can be used on your own computer with the same two values as environment variables.
+A certificate on a hardware token or in a cloud HSM cannot be exported to a `.pfx`: sign by hand as described below,
+or replace `build\Sign.ps1` by the tool of your signing service.
 
-	"C:\Program Files (x86)\Windows Kits\10\bin\10.x\x64\signtool.exe" sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /a geteduroam.exe
+### By hand
 
-You can drag files to the command window to write their whole paths.
+* Install the **Windows SDK Signing Tools for Desktop Apps** feature of the [Windows SDK](https://developer.microsoft.com/en-us/windows/downloads/windows-sdk/);
+  the other features are not needed.
+* Find `signtool.exe` in `C:\Program Files (x86)\Windows Kits\10\bin\<version>\x64`.
+* Sign the executable, create the installer from the signed executable, and sign the installer:
 
-The timestamp is needed so that the signature remains valid even when the code signing certificate expires
+```
+signtool.exe sign /tr http://timestamp.digicert.com /td sha256 /fd sha256 /a getgovroam.exe
+```
 
-For more information, [check this guide from Digicert](https://www.digicert.com/kb/code-signing/signcode-signtool-command-line.htm)
+The timestamp keeps the signature valid after the code signing certificate has expired.
+For more information, [check this guide from DigiCert](https://www.digicert.com/kb/code-signing/signcode-signtool-command-line.htm).
 
 ## Dependencies
 
-These dependencies are managed with `NuGet`, native to Visual Studio. The exception being ManagedNativeWifi which has been cloned and patched.
+The dependencies are NuGet packages and are restored by the build.
 
+* CommunityToolkit.WinUI.Notifications (https://github.com/CommunityToolkit/WindowsCommunityToolkit) ~ MIT
 * Costura (https://github.com/Fody/Costura) ~ [LICENSE](Licenses/Costura_LICENSE.md)
 * Fody (https://github.com/Fody/Fody) ~ [LICENSE](Licenses/Fody_LICENSE.md)
-* DuoVia.FuzzyString by Tyler Jensen (https://www.nuget.org/packages/System.Collections.Immutable/) ~ Apache-2.0
-* Geolocation by Schott Schluer (https://github.com/scottschluer/geolocation) ~ [LICENSE](https://www.nuget.org/packages/Geolocation/1.2.1/license)
+* DuoVia.FuzzyStrings by Tyler Jensen (https://www.nuget.org/packages/DuoVia.FuzzyStrings) ~ Apache-2.0
 * ManagedNativeWifi by emoacht (https://github.com/emoacht/ManagedNativeWifi) ~ [LICENSE](Licenses/ManagedNativeWifi_LICENSE.md)
+* Microsoft.Extensions (Configuration, DependencyInjection, Logging, Options), System.Collections.Immutable, System.Management and System.Security.Cryptography.ProtectedData (https://github.com/dotnet/runtime) ~ MIT
 * Newtonsoft.Json by JamesNK (https://github.com/JamesNK/Newtonsoft.Json) ~ [LICENSE](Licenses/Newtonsoft.Json_LICENSE.md)
-* SingleInstanceApp by Taylor Jonl (https://github.com/taylorjonl/SingleInstanceApp) 
-* System.Collections.Immutable (https://www.nuget.org/packages/System.Collections.Immutable/) ~ MIT LICENSE
-* System.CommandLine (https://github.com/dotnet/command-line-api) ~ MIT LICENSE
-* System.Runtime.InteropServices (https://dot.net/) ~ [LICENSE](https://dotnet.microsoft.com/en-us/dotnet_library_license.htm)
+* NLog.Extensions.Logging (https://github.com/NLog/NLog.Extensions.Logging) ~ BSD-2-Clause
+* Semver (https://github.com/WalkerCodeRanger/semver) ~ MIT
+* System.CommandLine (https://github.com/dotnet/command-line-api) ~ MIT
+* TaskScheduler by David Hall (https://github.com/dahall/taskscheduler) ~ MIT
 * WebView2 (https://www.nuget.org/packages/Microsoft.Web.WebView2) ~ BSD-style LICENSE
-* TaskScheduler by David Hall (https://github.com/dahall/taskscheduler) ~ MIT LICENSE
- 
+* WixSharp (https://github.com/oleg-shilo/wixsharp) ~ MIT, with the WiX Toolset 3 (https://wixtoolset.org) ~ MS-RL; only used to create the installer
+* xunit (https://github.com/xunit/xunit) ~ Apache-2.0; only used by the tests
+
 ## License
 
 This project is licensed under the BSD 3-Clause License - see the [LICENSE.md](LICENSE.md) file for details.
