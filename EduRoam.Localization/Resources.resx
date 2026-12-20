@@ -713,4 +713,13 @@ return to the app.</value>
   <data name="AppCommandLineHelpFlagsAutoConfigure" xml:space="preserve">
     <value>/autoconfigure  Open the application when an organisation is set by the administrator and the network is not configured yet, otherwise do nothing</value>
   </data>
+  <data name="MenuItemDiagnostics" xml:space="preserve">
+    <value>Save diagnostics for the helpdesk...</value>
+  </data>
+  <data name="ErrorDiagnostics" xml:space="preserve">
+    <value>The diagnostics could not be saved: {0}</value>
+  </data>
+  <data name="AppCommandLineHelpFlagsDiagnostics" xml:space="preserve">
+    <value>Save a .zip file with the log files and the state of the Wi-Fi profiles, certificates and scheduled tasks of the current user, without passwords. Without a file name it is saved on the desktop</value>
+  </data>
 </root>

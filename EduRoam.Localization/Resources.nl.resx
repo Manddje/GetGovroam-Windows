@@ -713,4 +713,13 @@ Foutmelding: {0}</value>
   <data name="AppCommandLineHelpFlagsAutoConfigure" xml:space="preserve">
     <value>/autoconfigure  Open de applicatie als de beheerder een organisatie heeft ingesteld en het netwerk nog niet is geconfigureerd, doe anders niets</value>
   </data>
+  <data name="MenuItemDiagnostics" xml:space="preserve">
+    <value>Diagnose opslaan voor de helpdesk...</value>
+  </data>
+  <data name="ErrorDiagnostics" xml:space="preserve">
+    <value>De diagnose kon niet worden opgeslagen: {0}</value>
+  </data>
+  <data name="AppCommandLineHelpFlagsDiagnostics" xml:space="preserve">
+    <value>Sla een .zip-bestand op met de logbestanden en de staat van de wifi-profielen, certificaten en geplande taken van de huidige gebruiker, zonder wachtwoorden. Zonder bestandsnaam komt het op het bureaublad</value>
+  </data>
 </root>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>geteduroam</displayName>
+  <description>Instellingen van de geteduroam-app voor Windows</description>
+  <resources>
+    <stringTable>
+      <string id="Category">geteduroam</string>
+      <string id="SUPPORTED_4_2">geteduroam 4.2 of hoger</string>
+      <string id="InstitutionId">Organisatie</string>
+      <string id="InstitutionId_Explain">Kiest de organisatie voor de gebruiker, zodat de gebruiker die niet hoeft te zoeken. De app gaat direct naar het profiel of de aanmelding.
+
+Vul het id van uw organisatie in de discovery in (https://discovery.eduroam.app/v3/discovery.json): het "id" van de vermelding van uw organisatie.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, of het id niet in de discovery staat, krijgt de gebruiker het gewone zoekscherm.
+
+Een instelling voor de computer gaat voor een instelling voor de gebruiker.</string>
+      <string id="ProfileId">Profiel</string>
+      <string id="ProfileId_Explain">Kiest het profiel van de organisatie voor de gebruiker. Alleen nodig als de organisatie meer dan één profiel heeft; gebruik het samen met de instelling "Organisatie".
+
+Vul het id van het profiel in de discovery in (https://discovery.eduroam.app/v3/discovery.json): het "id" van een van de "profiles" van uw organisatie.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, kiest de gebruiker het profiel als de organisatie er meer dan één heeft.
+
+Een instelling voor de computer gaat voor een instelling voor de gebruiker.</string>
+      <string id="EmbeddedLogin">Aanmelden in een venster van de app (single sign-on)</string>
+      <string id="EmbeddedLogin_Explain">Als deze instelling is ingeschakeld, wordt de aanmeldpagina in een venster van de app getoond in plaats van in de webbrowser. Dat venster biedt het Windows-account van de gebruiker aan de aanmeldpagina aan. Als uw identity provider Microsoft Entra ID is en de computer Entra joined of hybrid joined is, wordt de gebruiker aangemeld zonder gegevens in te vullen.
+
+De WebView2-runtime is nodig; zonder die runtime gebruikt de app de webbrowser.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, meldt de gebruiker zich aan in de webbrowser. De instelling staat aan als die voor de computer of voor de gebruiker is ingeschakeld.</string>
+      <string id="DisableAutoUpdate">Automatische updates uitschakelen</string>
+      <string id="DisableAutoUpdate_Explain">Als deze instelling is ingeschakeld, zoekt en installeert de app nooit updates van zichzelf. Rol een pakket met een hogere versie uit om de app bij te werken.
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, werkt de app zichzelf bij. Een installatie in Program Files (het MSI-pakket) werkt zichzelf nooit bij; daarvoor is deze instelling dus niet nodig.
+
+De instelling staat aan als die voor de computer of voor de gebruiker is ingeschakeld.</string>
+      <string id="VerboseLogging">Elke stap loggen (voor troubleshooting)</string>
+      <string id="VerboseLogging_Explain">Als deze instelling is ingeschakeld, schrijft de app elke stap naar het logbestand, zoals het wifi-profiel dat aan Windows wordt gegeven. Gebruik dit om uit te zoeken waarom het netwerk bij een gebruiker niet werkt, en zet het daarna weer uit. Inloggegevens worden nooit gelogd. De instelling werkt vanaf de volgende keer dat de app start.
+
+Het log staat in %LOCALAPPDATA%\geteduroam van de gebruiker en zit in het diagnosebestand (menu van de app, of geteduroam.exe /diagnostics).
+
+Als deze instelling is uitgeschakeld of niet is geconfigureerd, logt de app de hoofdstappen en de fouten. De instelling staat aan als die voor de computer of voor de gebruiker is ingeschakeld.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="InstitutionId">
+        <textBox refId="InstitutionId">
+          <label>Id van de organisatie:</label>
+        </textBox>
+      </presentation>
+      <presentation id="ProfileId">
+        <textBox refId="ProfileId">
+          <label>Id van het profiel:</label>
+        </textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

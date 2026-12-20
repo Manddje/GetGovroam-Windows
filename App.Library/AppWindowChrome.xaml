@@ -66,6 +66,8 @@
                                     <ContextMenu IsOpen="{Binding DataCtx.ShowSystemMenu, Source={StaticResource proxy}}" >
                                         <MenuItem Header="{x:Static lang:Resources.LabelHelp}"
                                               Command="{Binding DataCtx.OpenHelpCommand, Source={StaticResource proxy}}"/>
+                                        <MenuItem Header="{x:Static lang:Resources.MenuItemDiagnostics}"
+                                              Command="{Binding DataCtx.SaveDiagnosticsCommand, Source={StaticResource proxy}}"/>
                                         <Separator/>
                                         <MenuItem Header="{x:Static lang:Resources.MenuItemLoadEAP}" 
                                               Command="{Binding DataCtx.LoadEapFileCommand, Source={StaticResource proxy}}"

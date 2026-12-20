@@ -11,6 +11,13 @@ The examples use getgovroam; for geteduroam replace `getgovroam` by `geteduroam`
 
 The automated build does all three and delivers `getgovroam.intunewin`, see the [README](../README.md).
 
+Computers with an ARM processor (Windows 11 on ARM) need their own package: `getgovroam-arm64.msi` and
+`getgovroam-arm64.intunewin`, which the automated build delivers as well. Use that file name in the commands below.
+The x64 package also installs on these computers, but the app then only tells the user it is the wrong version.
+In Intune, add the two packages as two apps and give each a requirement rule (*Requirements* > *Operating system architecture*:
+x64 for the one, ARM64 for the other), so one group of devices can be assigned to both.
+The packages have the same product, settings and detection rule; never install both on one computer.
+
 | Setting | Value |
 | --- | --- |
 | Install command | `msiexec /i getgovroam.msi /qn` |
@@ -37,6 +44,7 @@ Settings are registry values. They are read from these keys, the first one that 
 | `ProfileId` | String | Id of the profile to use. Only needed when the organisation has more than one profile; without it the user chooses. |
 | `EmbeddedLogin` | DWORD | `1` = show the login page in a window of the app instead of in the web browser, see [Single sign-on](#3-single-sign-on). |
 | `DisableAutoUpdate` | DWORD | `1` = never check for or install updates. On when set in any of the keys. Not needed for an installation in Program Files. |
+| `VerboseLogging` | DWORD | `1` = write every step to the log file, see [Troubleshooting](#7-troubleshooting). On when set in any of the keys. |
 
 The ids are in the discovery file (`https://getgovroam.nl/v3/discovery.json` for getgovroam):
 `id` of the entry of your organisation, and `id` of one of its `profiles`.
@@ -47,6 +55,37 @@ Example, to be run in system context:
 ```
 reg add HKLM\Software\Policies\getgovroam /v InstitutionId /t REG_SZ /d "<id of the organisation>" /f
 ```
+
+### Administrative templates (ADMX)
+
+The settings are also available as an administrative template, so they can be set in the Group Policy
+editor and in Intune instead of as loose registry values. The templates are in the folder [policy](../policy)
+and in `getgovroam-admx.zip`, which the automated build makes and adds to a release:
+
+```
+getgovroam.admx
+en-US\getgovroam.adml
+nl-NL\getgovroam.adml
+```
+
+The template writes to `Software\Policies\getgovroam`, of the computer (`HKEY_LOCAL_MACHINE`) or of the user
+(`HKEY_CURRENT_USER`); every setting is available for both. Prefer the computer: it takes precedence.
+
+**Group Policy (Active Directory).** Copy the contents of the zip to the Central Store of the domain,
+`\\<domain>\SYSVOL\<domain>\Policies\PolicyDefinitions` (or to `C:\Windows\PolicyDefinitions` of one computer,
+for local policy). The settings are then in the Group Policy editor under
+*Computer Configuration* or *User Configuration* > *Policies* > *Administrative Templates* > *getgovroam*.
+
+**Intune.**
+
+1. *Devices* > *Manage devices* > *Configuration* > tab *Import ADMX* > *Import*.
+   Upload `getgovroam.admx` and `en-US\getgovroam.adml`. Intune only takes the English language file.
+   The template does not depend on other templates (like `Windows.admx`).
+2. When the import has the status *Available*: *Create* > *New policy* > platform *Windows 10 and later*,
+   profile type *Templates* > *Imported Administrative templates*.
+3. Set the settings under *Computer Configuration* > *getgovroam* and assign the policy to a group of devices.
+
+To change to a newer version of the template in Intune, remove the policies that use it and the import, and import the new one.
 
 ## 3. Single sign-on
 
@@ -100,5 +139,67 @@ credentials). Add `/force` to also remove the root certificate the app installed
 
 ## 7. Troubleshooting
 
+### Diagnostics file
+
+The quickest way to see what is wrong for a user is the diagnostics file. The user chooses
+**Save diagnostics for the helpdesk...** in the menu of the app (the button at the top left of the window).
+The file `getgovroam-diagnostics-<date>-<time>.zip` is saved on the desktop and shown in Explorer.
+
+Without the user at the keyboard, run this in the context of the user (for example an Intune script that runs
+with the logged-on credentials):
+
+```
+"%ProgramFiles%\getgovroam\getgovroam.exe" /diagnostics "C:\Temp\getgovroam-diagnostics.zip"
+```
+
+With a file name nothing is shown. Without one the file goes to the desktop and Explorer opens.
+Run in system context the file describes the system account, which has no Wi-Fi configuration of its own.
+
+| In the file | What it tells |
+| --- | --- |
+| `report.txt` | Version, Windows version, the settings of the administrator and where they are set, the organisation and profile of the user and until when the certificate is valid, the Wi-Fi adapters, the profiles the app installed and whether they are still in Windows and in range, all other Wi-Fi profiles, the certificates the app installed and whether they are still there, the scheduled tasks and their last result |
+| `wlan-events.txt` | What Windows itself logged about Wi-Fi in the last 24 hours (`Microsoft-Windows-WLAN-AutoConfig/Operational`). When the network refuses the login, the reason is here |
+| `profiles\*.xml` | The Wi-Fi profiles the app installed, as Windows has them |
+| `logs\*.log` | The log files of the app |
+
+The file has no passwords, private keys or tokens. It does have the name of the user and the computer, the user name
+for the network, and the names of the Wi-Fi networks the computer knows and connected to in the last day.
+
+### Log file
+
 The app writes a log per day in `%LOCALAPPDATA%\getgovroam\getgovroam-<date>.log`; two weeks are kept.
-Refused updates, refused (non-https) addresses and failed logins or certificate renewals are in it.
+The log is per user: what runs in system context writes in the profile of the system account.
+
+Every run starts with a line with the version, the arguments and the settings of the administrator.
+The installation of the certificates and the Wi-Fi profiles, connecting, refused updates, refused (non-https)
+addresses and failed logins or certificate renewals are in it, with the error code of Windows when Windows refuses something.
+
+Set `VerboseLogging` to `1` (see [Settings](#2-settings); "Log every step" in the administrative template) to also log the details, such as the Wi-Fi profile that is
+handed to Windows and certificates that were already installed. It takes effect the next time the app starts.
+Credentials are never logged.
+
+```
+reg add HKLM\Software\Policies\getgovroam /v VerboseLogging /t REG_DWORD /d 1 /f
+```
+
+### Windows event log
+
+Warnings and errors are also written to the **Application** log of Windows with source `getgovroam`, so they can be
+read remotely or collected by your monitoring. The event id is `2000` for a warning and `3000` for an error.
+
+```
+Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'getgovroam' } -MaxEvents 50
+```
+
+The source is registered by the `.msi`. An installation without the `.msi` does not write to the event log, unless
+an administrator registers the source once: `New-EventLog -LogName Application -Source getgovroam`.
+
+### Common causes
+
+| What you see | Where to look |
+| --- | --- |
+| The app does not go to the organisation by itself | `report.txt`, settings of the administrator: is `InstitutionId` there, and in which key |
+| The profile is installed but there is no connection | `report.txt`: is the network in range and are the credentials installed. `wlan-events.txt`: the reason of the refusal. Another profile for the same network in "All Wi-Fi profiles" can get in the way |
+| It worked and stopped | `report.txt`: is the certificate expired, are the scheduled tasks there and what was their last result. The log: "Refreshing the profile failed" |
+| Windows refuses the profile | The log: "Windows refused the Wi-Fi profile" with the error code |
+| No Wi-Fi profile is installed at all | The log: no usable Wi-Fi adapter, or the WLAN AutoConfig service is not running |
