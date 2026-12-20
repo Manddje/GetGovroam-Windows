@@ -93,11 +93,23 @@ try {
         Send-Keys $Search -WaitSeconds 6
         Save-Screenshot '3-results'
 
-        Send-Keys '{DOWN}' -WaitSeconds 1
-        Save-Screenshot '4-selected'
+        # The first organisation in the list, and the page that follows it
+        $condition = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
+        $item = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($item) {
+            $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            Start-Sleep -Seconds 1
+            Save-Screenshot '4-selected'
 
-        Send-Keys '{ENTER}' -WaitSeconds 6
-        Save-Screenshot '5-next'
+            $next = Find-Button | Where-Object { $_.Current.AutomationId -eq 'Next' } | Select-Object -First 1
+            if ($next -and $next.Current.IsEnabled) {
+                Invoke-Button $next -WaitSeconds 8
+                Save-Screenshot '5-next'
+            }
+        } else {
+            "No organisation was found for '$Search', no screenshots of a selected organisation"
+        }
     } else {
         'The button to connect was not found, no screenshots of the search'
     }

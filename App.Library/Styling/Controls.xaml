@@ -24,8 +24,8 @@
                     CornerRadius="3"
                     Visibility="Collapsed"
                     SnapsToDevicePixels="True" />
+            <!-- The control passes its padding on to this part by itself -->
             <ScrollViewer x:Name="PART_ContentHost"
-                          Margin="{TemplateBinding Padding}"
                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                           Focusable="False"
                           HorizontalScrollBarVisibility="Hidden"
