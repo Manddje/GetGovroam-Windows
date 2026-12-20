@@ -12,6 +12,8 @@
 
             <TextBlock Grid.Row="0" 
                        Text="{x:Static lang:Resources.OAuthExplanation}" 
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       LineHeight="21"
                        TextAlignment="Center"
                        TextWrapping="Wrap" />
         </Grid>

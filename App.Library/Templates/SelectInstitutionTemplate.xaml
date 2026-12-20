@@ -17,84 +17,66 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="1"
-                  Opacity="0.5"
-                  HorizontalAlignment="Stretch"
-                  VerticalAlignment="Stretch"
-                  Background="{DynamicResource BackgroundBrush}">
+            <!-- Behind the list: the image of the application, or the warning that there is no connection -->
+            <StackPanel Grid.Row="1" Orientation="Vertical" VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Image
+                       Visibility="{Binding Disconnected, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
+                       Width="180"
+                       Opacity="0.35"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       Source="{Binding Converter={StaticResource AppImageConverter}, ConverterParameter=application-icon.png}" />
+                <TextBlock
+                           Visibility="{Binding Disconnected, Converter={StaticResource BooleanToVisibilityConverter}}"
+                           Margin="0,0,0,8"
+                           FontFamily="{StaticResource IconFont}"
+                           FontSize="32"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           Text="{StaticResource WarningIcon}"
+                           TextAlignment="Center" />
+                <TextBlock x:Name="WaitingConnection"
+                           Visibility="{Binding Disconnected, Converter={StaticResource BooleanToVisibilityConverter}}"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           FontWeight="SemiBold"
+                           Text="{Binding WaitingConnectionText, StringFormat=\{0\}}"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center" />
+            </StackPanel>
 
-                <StackPanel Orientation="Vertical" Margin="0,-80,0,0" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <Image
-                           Visibility="{Binding Disconnected, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
-                           Width="160"
-                           Source="{Binding Converter={StaticResource AppImageConverter}, ConverterParameter=application-icon.png}"
-                           Margin="0, 24" />
-                    <TextBlock
-                               Visibility="{Binding Disconnected, Converter={StaticResource BooleanToVisibilityConverter}}"
-                               Margin="5"
-                               FontSize="{StaticResource Font.Large}"
-                               FontWeight="Bold"
-                               Text="⚠️"
-                               TextAlignment="Center" />
-                    <TextBlock x:Name="WaitingConnection"
-                               Visibility="{Binding Disconnected, Converter={StaticResource BooleanToVisibilityConverter}}"
-                               Margin="5"
-                               FontSize="{StaticResource Font.Default}"
-                               FontWeight="Bold"
-                               Text="{Binding WaitingConnectionText, StringFormat=\{0\}}"
-                               TextAlignment="Center" />
-                </StackPanel>
-            </Grid>
-
+            <!-- The padding on the left is the room for the search icon -->
             <TextBox x:Name="SearchBox"
                      Grid.Row="0"
-                     Height="24"
-                     Padding="4"
-                     BorderBrush="{StaticResource PrimaryBrush}"
-                     VerticalAlignment="Center"
+                     Height="38"
+                     Padding="34,0,8,0"
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                     b:FocusBinding.IsFocused="true">
-                <TextBox.Resources>
-                    <Style TargetType="{x:Type Border}">
-                        <Setter Property="CornerRadius" Value="4" />
-                    </Style>
-                </TextBox.Resources>
-            </TextBox>
+                     b:FocusBinding.IsFocused="true" />
+
+            <TextBlock Grid.Row="0"
+                       Margin="12,1,0,0"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Center"
+                       IsHitTestVisible="False"
+                       FontFamily="{StaticResource IconFont}"
+                       FontSize="14"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       Text="{StaticResource SearchIcon}" />
 
             <!--Watermark for textbox-->
-            <Grid Grid.Row="0"
-                  HorizontalAlignment="Left"
-                  VerticalAlignment="Center"
-                  Margin="8, 0, 0, 0"
-                  Height="24">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="18" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <TextBlock
-                        Grid.Column="0"
-                        FontFamily="{StaticResource IconFont}"
-                        Style="{DynamicResource Watermark}"
-                        Text="{StaticResource SearchIcon}" />
-                <TextBlock
-                        Grid.Column="1"
-                        Text="{x:Static lang:Resources.Search}"
-                        Style="{DynamicResource Watermark}" />
-            </Grid>
+            <TextBlock Grid.Row="0"
+                       Margin="37,0,8,0"
+                       HorizontalAlignment="Left"
+                       Text="{x:Static lang:Resources.Search}"
+                       Style="{DynamicResource Watermark}" />
 
             <ListBox
                 x:Name="lbInstitutions"
                 Grid.Row="1"
-                Margin="0, 12,0, 0"
-                Padding="0"
+                Margin="0,12,0,0"
                 IsTabStop="False"
                 Visibility="{Binding Searching, Converter={StaticResource BooleanToVisibilityConverter}}"
                 ItemContainerStyle="{DynamicResource ListBoxItemStyle}"
                 ItemsSource="{Binding Institutions.Result}"
                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                ScrollViewer.VerticalScrollBarVisibility="Visible"
-                BorderBrush="{StaticResource SecondaryBrush}"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
                 SelectedItem="{Binding Owner.State.SelectedIdentityProvider}" />
         </Grid>
     </DataTemplate>
@@ -103,7 +85,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Visibility" Value="Collapsed" />
         <Setter Property="IsHitTestVisible" Value="False" />
-        <Setter Property="Opacity" Value="0.4" />
+        <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
                 <Setter Property="Visibility" Value="Visible" />

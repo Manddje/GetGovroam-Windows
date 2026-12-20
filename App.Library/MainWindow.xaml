@@ -48,16 +48,19 @@
             <RowDefinition Height="auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid Visibility="{Binding ShowNotificationBar, Converter={StaticResource BooleanToVisibilityConverter}}" Background="#FFFFC5">
-            <Grid HorizontalAlignment="Stretch" Margin="10,0">
+        <Border Visibility="{Binding ShowNotificationBar, Converter={StaticResource BooleanToVisibilityConverter}}"
+                Background="{DynamicResource NotificationBrush}"
+                BorderBrush="{DynamicResource NotificationBorderBrush}"
+                BorderThickness="0,1">
+            <Grid HorizontalAlignment="Stretch" Margin="24,8,12,8">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,5" Text="{Binding NotificationText}" />
-                <Button Grid.Column="1" Margin="0,5" Padding="10,0" Height="24" Content="{Binding NotificationButtonCaption}" Style="{DynamicResource WhiteButtonStyle}" Command="{Binding NotificationCommand}">
+                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" FontSize="13" Text="{Binding NotificationText}" />
+                <Button Grid.Column="1" Padding="12,0" Height="28" FontSize="13" Content="{Binding NotificationButtonCaption}" Style="{DynamicResource WhiteButtonStyle}" Command="{Binding NotificationCommand}">
                     <Button.ContextMenu>
                         <ContextMenu IsOpen="{Binding DataCtx.ShowUpdateMenu, Source={StaticResource proxy}}">
                             <MenuItem Header="{x:Static lang:Resources.UpdateNowButton}" Command="{Binding DataCtx.DoUpdateCommand, Source={StaticResource proxy}}" Visibility="{Binding DataCtx.UpdateAvailable, Converter={StaticResource BooleanToVisibilityConverter}, Source={StaticResource proxy}}"/>
@@ -67,23 +70,25 @@
                         </ContextMenu>
                     </Button.ContextMenu>
                 </Button>
-                <Button FontSize="6" Grid.Column="2" Margin="0,2" Padding="0" Height="24" Width="12" FontFamily="{StaticResource IconFont}" Content="{StaticResource ChevronDownSmallIcon}" Style="{DynamicResource WhiteButtonStyle}" Command="{Binding OpenUpdateMenuCommand}" />
-                <Button Visibility="{Binding NotificationDismiss, Converter={StaticResource BooleanToVisibilityConverter}}" Grid.Column="3" Margin="0,2" Padding="0" Height="24" Width="24" FontFamily="{StaticResource IconFont}" Content="{StaticResource CancelMediumIcon}" Style="{DynamicResource IconButton}" Command="{Binding CancelUpdateCommand}" />
+                <Button FontSize="8" Grid.Column="2" Margin="4,0,0,0" Height="28" Width="24" Content="{StaticResource ChevronDownSmallIcon}" Style="{DynamicResource IconButton}" Command="{Binding OpenUpdateMenuCommand}" />
+                <Button Visibility="{Binding NotificationDismiss, Converter={StaticResource BooleanToVisibilityConverter}}" FontSize="10" Grid.Column="3" Height="28" Width="28" Content="{StaticResource CancelMediumIcon}" Style="{DynamicResource IconButton}" Command="{Binding CancelUpdateCommand}" />
             </Grid>
-        </Grid>
+        </Border>
 
         <Grid Margin="{StaticResource Page-Margin}"
               Grid.Row="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="{StaticResource PageTitle-Height}" />
+                <RowDefinition Height="Auto" MinHeight="64" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="{StaticResource PageButtons-Height}" />
-                <RowDefinition Height="{StaticResource AppVersion-Height}" />
+                <RowDefinition Height="Auto" MinHeight="24" />
             </Grid.RowDefinitions>
 
             <TextBlock x:Name="PageTitle"
                    Grid.Row="0"
+                   Margin="0,12,0,4"
                    FontSize="{StaticResource Font.Large}"
+                   FontWeight="SemiBold"
                    Text="{Binding PageTitle}"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"
@@ -93,19 +98,20 @@
             <ContentControl x:Name="PageContent" 
                         Grid.Row="1"
                         Margin="{StaticResource PageContent-Margin}"
+                        Focusable="False"
                         Content="{Binding ActiveContent}"
                         ContentTemplateSelector="{DynamicResource LocalDataTemplateSelector}" />
 
             <StackPanel x:Name="Buttons" 
                         Grid.Row="2" 
-                        Height="42"
                         Orientation="Horizontal" 
                         HorizontalAlignment="Center" 
+                        VerticalAlignment="Center"
                         Visibility="{Binding ActiveContent, Converter={StaticResource NullToVisibilityConverter}, ConverterParameter=inverse}" >
                 <Button x:Name="Previous"
                             Command="{Binding ActiveContent.PreviousCommand}"
                             Content="{Binding ActiveContent.PreviousTitle}"
-                            Style="{DynamicResource NavigationButton}" 
+                            Style="{DynamicResource SecondaryNavigationButton}" 
                             Visibility="{Binding ShowNavigatePrevious, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                 <Button x:Name="Next"                 
@@ -116,28 +122,23 @@
                         Visibility="{Binding ShowNavigateNext, Converter={StaticResource BooleanToVisibilityConverter}}"/>
             </StackPanel>
 
-            <Label x:Name="AppVersion"
-                        Grid.Row="3" 
-                        Content="{Binding AppVersion}" 
-                        HorizontalAlignment="Right" 
-                        VerticalAlignment="Bottom" 
-                        Foreground="{DynamicResource {x:Static SystemColors.InactiveCaptionBrushKey}}" 
-                        FontFamily="Tahoma" 
-                        FontSize="{StaticResource Font.Small}"/>
-        </Grid>
-        <Grid Grid.Row="3">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="42" />
-                <RowDefinition Height="72" />
-            </Grid.RowDefinitions>
+            <!-- The foot of the window: the logo on the pages that have no image of their own, and the version -->
+            <Grid Grid.Row="3" Margin="0,4,0,10">
+                <Image x:Name="PageLogo" 
+                       Height="40"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Bottom"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       Source="{Binding Converter={StaticResource AppImageConverter}, ConverterParameter=logo.png}" 
+                       Visibility="{Binding ShowLogo, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-            <Image x:Name="PageLogo" 
-                   Grid.Row="1"
-                   VerticalAlignment="Stretch"
-                   HorizontalAlignment="Right"
-                   Source="{Binding Converter={StaticResource AppImageConverter}, ConverterParameter=logo.png}" 
-                   Visibility="{Binding ShowLogo, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                <TextBlock x:Name="AppVersion"
+                           Text="{Binding AppVersion}" 
+                           HorizontalAlignment="Right" 
+                           VerticalAlignment="Bottom" 
+                           Foreground="{DynamicResource SecondaryTextBrush}" 
+                           FontSize="{StaticResource Font.Small}"/>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

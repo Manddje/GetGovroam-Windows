@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Used by the build, where nobody can look at the window. The screenshots are taken of the screens
-    that can be reached without an account: the start screen, the search results and the menu.
+    that can be reached without an account: the start screen, the search for an organisation and the menu.
     Runs in Windows PowerShell on a desktop session.
 
 .EXAMPLE
@@ -34,22 +34,34 @@ New-Item -ItemType Directory -Force $Output | Out-Null
 $Output = (Resolve-Path $Output).Path
 $name = [IO.Path]::GetFileNameWithoutExtension($Exe)
 
-function Save-Screenshot([string] $Title, [int] $Margin = 0) {
-    $rect = New-Object Native.Window+Rect
-    [Native.Window]::GetWindowRect($script:process.MainWindowHandle, [ref] $rect) | Out-Null
-    $left = [Math]::Max(0, $rect.Left - $Margin)
-    $top = [Math]::Max(0, $rect.Top - $Margin)
-    $width = $rect.Right + $Margin - $left
-    $height = $rect.Bottom + $Margin - $top
+function Save-Screenshot([string] $Title, [switch] $Screen) {
+    if ($Screen) {
+        $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    } else {
+        $rect = New-Object Native.Window+Rect
+        [Native.Window]::GetWindowRect($script:process.MainWindowHandle, [ref] $rect) | Out-Null
+        $area = New-Object System.Drawing.Rectangle $rect.Left, $rect.Top, ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top)
+    }
 
-    $bitmap = New-Object System.Drawing.Bitmap $width, $height
+    $bitmap = New-Object System.Drawing.Bitmap $area.Width, $area.Height
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-    $graphics.CopyFromScreen($left, $top, 0, 0, $bitmap.Size)
+    $graphics.CopyFromScreen($area.Left, $area.Top, 0, 0, $bitmap.Size)
     $file = Join-Path $Output "$name-$Title.png"
     $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose()
     $bitmap.Dispose()
-    "Saved $file ($width x $height)"
+    "Saved $file ($($area.Width) x $($area.Height))"
+}
+
+function Find-Button {
+    $condition = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+    $script:window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+}
+
+function Invoke-Button($Button, [int] $WaitSeconds = 3) {
+    $Button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Seconds $WaitSeconds
 }
 
 function Send-Keys([string] $Keys, [int] $WaitSeconds = 2) {
@@ -70,25 +82,34 @@ try {
     [Native.Window]::SetForegroundWindow($process.MainWindowHandle) | Out-Null
     Start-Sleep -Seconds 5
     Save-Screenshot '1-start'
+    $script:window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
 
-    Send-Keys $Search -WaitSeconds 6
-    Save-Screenshot '2-search'
+    # The button on the start screen that opens the search for an organisation
+    $start = Find-Button | Where-Object { $_.Current.Name -match 'roam' } | Select-Object -First 1
+    if ($start) {
+        Invoke-Button $start
+        Save-Screenshot '2-search'
 
-    Send-Keys '{DOWN}' -WaitSeconds 1
-    Save-Screenshot '3-selected'
+        Send-Keys $Search -WaitSeconds 6
+        Save-Screenshot '3-results'
 
-    Send-Keys '{ENTER}' -WaitSeconds 6
-    Save-Screenshot '4-next'
+        Send-Keys '{DOWN}' -WaitSeconds 1
+        Save-Screenshot '4-selected'
 
-    # The menu is a window of its own that can fall outside the main window
-    $window = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-    $condition = New-Object System.Windows.Automation.PropertyCondition(
-        [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'AppMenu')
-    $menu = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        Send-Keys '{ENTER}' -WaitSeconds 6
+        Save-Screenshot '5-next'
+    } else {
+        'The button to connect was not found, no screenshots of the search'
+    }
+
+    # The menu opens at the mouse and is a window of its own, so the whole screen is saved
+    $menu = Find-Button | Where-Object { $_.Current.AutomationId -eq 'AppMenu' } | Select-Object -First 1
     if ($menu) {
-        $menu.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-        Start-Sleep -Seconds 2
-        Save-Screenshot '5-menu' -Margin 220
+        $bounds = $menu.Current.BoundingRectangle
+        [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(
+            [int]($bounds.Left + $bounds.Width / 2), [int]($bounds.Top + $bounds.Height))
+        Invoke-Button $menu
+        Save-Screenshot '6-menu' -Screen
         Send-Keys '{ESC}' -WaitSeconds 1
     } else {
         'The menu button was not found, no screenshot of the menu'

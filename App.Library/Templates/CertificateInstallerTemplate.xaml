@@ -9,17 +9,17 @@
     <DataTemplate DataType="{x:Type viewModels:CertificateInstallerViewModel}">
         <StackPanel Orientation="Vertical">
             <Grid
-                Margin="5"
+                Margin="0,10"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="6*" />
-                    <ColumnDefinition Width="4*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 
                 <TextBlock
                     x:Name="tbCertificate"
-                    Margin="5"
+                    Margin="0,0,12,0"
                     VerticalAlignment="Center"
                     Text="{Binding Text}"
                     TextAlignment="Left"
@@ -28,19 +28,15 @@
                 <Button
                     x:Name="btnInstall"                    
                     Grid.Column="1"
-                    Width="80"
-                    Height="40"
-                    VerticalAlignment="Top"                    
+                    MinWidth="96"
+                    Height="34"
+                    VerticalAlignment="Center"                    
                     Command="{Binding InstallCommand}"
                     IsEnabled="{Binding IsInstalled, Converter={StaticResource InverseBooleanConverter}}"
                     Style="{DynamicResource InstallButtonStyle}" />
             </Grid>
 
-            <Separator
-                Height="1"
-                Margin="5,0,5,0"
-                BorderBrush="LightGray"
-                BorderThickness="1,1,1,1" />
+            <Border Height="1" Background="{DynamicResource DividerBrush}" />
         </StackPanel>
 
     </DataTemplate>

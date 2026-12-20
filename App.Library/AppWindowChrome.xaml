@@ -18,6 +18,8 @@
 
     <Style x:Key="StandardStyle" TargetType="{x:Type local:MainWindow}">
         <Setter Property="FontSize" Value="{StaticResource Font.Default}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="shell:WindowChrome.WindowChrome">
             <Setter.Value>
                 <shell:WindowChrome />
@@ -46,17 +48,19 @@
                             <Image Grid.Column="0" Width="20" Height="20" Margin="2" 
                                 Source="{Binding Converter={StaticResource AppImageConverter}, ConverterParameter=geteduroam.ico}" />
                             -->
-                            <Label Grid.Column="0" x:Name="ApplicationTitle"
-                                Content="{Binding ApplicationTitle}" 
+                            <TextBlock Grid.Column="0" x:Name="ApplicationTitle"
+                                Text="{Binding ApplicationTitle}" 
                                 FontFamily="Segoe UI" 
                                 FontSize="12"
+                                Margin="6,0,0,0"
+                                VerticalAlignment="Center"
                                 HorizontalAlignment="Left" />
 
                             <Button Grid.Column="1" 
                                     x:Name="AppMenu"
                                     Content="{StaticResource MenuIcon}"
                                     HorizontalAlignment="Right"
-                                    FontSize="16"
+                                    FontSize="14"
                                     Width="36"
                                     Height="24"
                                     Command="{Binding OpenSystemMenuCommand}"
@@ -101,24 +105,10 @@
     </Style>
 
     <Style x:Key="TitleBarButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
-        <Setter Property="OverridesDefaultStyle" Value="True" />
-        <Setter Property="Foreground" Value="{x:Static SystemColors.ActiveCaptionTextBrush}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border Background="{TemplateBinding Background}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{x:Static SystemColors.ControlLightBrush}" />
-                        </Trigger>
-                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}, Path=IsActive}" Value="False">
-                            <Setter Property="Foreground" Value="{x:Static SystemColors.InactiveCaptionTextBrush}"/>
-                        </DataTrigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type Window}}, Path=IsActive}" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>
