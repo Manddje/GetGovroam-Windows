@@ -27,7 +27,7 @@ namespace EduRoam.Connect.Store
             string        /* how are you? */     webAddress,
             string phone,
             string instId,
-            string profileId,
+            string? profileId,
             bool isOauth,
             DateTime? notBefore,
             DateTime? notAfter,

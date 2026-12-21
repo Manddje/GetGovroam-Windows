@@ -104,7 +104,10 @@ public static class AuthenticodeVerifier
     {
         try
         {
+            // Reading the signer of an executable has no replacement: X509CertificateLoader only reads certificate files
+#pragma warning disable SYSLIB0057
             using var signer = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+#pragma warning restore SYSLIB0057
             var name = signer.GetNameInfo(X509NameType.SimpleName, forIssuer: false);
             return string.IsNullOrWhiteSpace(name) ? null : name;
         }

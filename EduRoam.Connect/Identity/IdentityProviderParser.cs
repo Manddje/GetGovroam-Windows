@@ -24,7 +24,7 @@ namespace EduRoam.Connect.Identity
             {
                 return providers;
             }
-            var query = NormalizeString(searchString);
+            var query = NormalizeString(searchString!);
 
             static bool startsWithInv(string str, string query) =>
                 str.StartsWith(query, StringComparison.InvariantCultureIgnoreCase);
@@ -120,7 +120,7 @@ namespace EduRoam.Connect.Identity
             }
 
             // checks that special characters are not adjacent to each other
-            if (username.Contains("..") || username.Contains(".@") || username.Contains("@."))
+            if (username!.Contains("..") || username.Contains(".@") || username.Contains("@."))
             {
                 yield return Resources.ErrorCredentialsSpecialCharacters;
             }

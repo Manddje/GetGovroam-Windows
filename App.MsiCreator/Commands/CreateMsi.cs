@@ -37,7 +37,8 @@ namespace App.MsiCreator.Commands
                 var platform = parseResult.GetRequiredValue(platformOption);
 
                 var installerTemplateStr = System.IO.File.ReadAllText(installerTemplatePath.FullName);
-                var installerTemplate = Newtonsoft.Json.JsonConvert.DeserializeObject<MsiTemplate>(installerTemplateStr);
+                var installerTemplate = Newtonsoft.Json.JsonConvert.DeserializeObject<MsiTemplate>(installerTemplateStr)
+                    ?? throw new InvalidDataException($"The installer template {installerTemplatePath.FullName} is empty");
                 Create(installerTemplate, exePath, (Platform)Enum.Parse(typeof(Platform), platform, ignoreCase: true), parseResult.GetValue(autoStartOption));
 
                 Console.WriteLine(".msi created");

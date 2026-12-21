@@ -34,7 +34,7 @@ namespace App.Library.ViewModels
 
         }
 
-        public void SkipInstallCertificatesIfInstalled(object sender, PropertyChangedEventArgs e)
+        public void SkipInstallCertificatesIfInstalled(object? sender, PropertyChangedEventArgs e)
         {
             this.Owner.PropertyChanged -= SkipInstallCertificatesIfInstalled;
             if (this.CanNavigateNextAsync())

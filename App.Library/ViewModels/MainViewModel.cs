@@ -135,7 +135,7 @@ namespace App.Library.ViewModels
         public DelegateCommand CopyLinkCommand { get; protected set; }
         public DelegateCommand NotificationCommand { get; protected set; }
 
-        public Action CloseApp { get; set; }
+        public Action CloseApp { get; set; } = () => { };
 
         private bool _isLoading { get; set; }
         public bool IsLoading {
@@ -445,7 +445,7 @@ namespace App.Library.ViewModels
 
                 if (profile != null && !string.IsNullOrEmpty(profile.Id))
                 {
-                    await this.HandleProfileSelect(profile.Id, profile);
+                    await this.HandleProfileSelect(profile.Id!, profile);
                 }
                 else
                 {
@@ -507,7 +507,7 @@ namespace App.Library.ViewModels
                 // TODO: ^perhaps reuse logic from PersistingStore.IsReinstallable
                 this.Logger.LogInformation($"category: {nameof(this.HandleProfileSelect)}, {nameof(eapConfigXml)} was set");
 
-                eapConfig = EapConfig.FromXmlData(eapConfigXml);
+                eapConfig = EapConfig.FromXmlData(eapConfigXml!);
                 eapConfig.ProfileId = profileId;
             }
             else
@@ -653,7 +653,7 @@ namespace App.Library.ViewModels
         {
             if (this.status.ActiveProfile)
             {
-                var profileId = this.status.Identity.Value.ProfileId!;
+                var profileId = this.status.Identity!.Value.ProfileId!;
 
                 Task.Run(() => this.HandleProfileSelect(profileId));
             }

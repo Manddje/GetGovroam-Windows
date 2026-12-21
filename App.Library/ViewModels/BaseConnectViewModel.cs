@@ -24,7 +24,7 @@ namespace App.Library.ViewModels
 
         protected readonly IConnection connection;
 
-        private Timer timer;
+        private Timer? timer;
 
         protected TaskStatus? connectionStatus;
 
@@ -89,9 +89,9 @@ namespace App.Library.ViewModels
             }
         }
 
-        private void Timer_Elapsed(object sender, ElapsedEventArgs e)
+        private void Timer_Elapsed(object? sender, ElapsedEventArgs e)
         {
-            var isValidDate = DateTime.Now - this.connectionStatus.CertificateValidFrom.Value;
+            var isValidDate = DateTime.Now - this.connectionStatus!.CertificateValidFrom!.Value;
             var seconds = Math.Ceiling(isValidDate.TotalSeconds) * (-1);
 
             if (seconds > 0)
@@ -108,16 +108,16 @@ namespace App.Library.ViewModels
                     await this.ConnectAsync();
                 });
 
-                this.timer.Stop();
+                this.timer?.Stop();
             }
         }
 
         public bool ShowTimer()
         {
-            return this.connectionStatus.CertificateValidFrom.HasValue;
+            return this.connectionStatus?.CertificateValidFrom.HasValue == true;
         }
 
-        public string TimerText { get; set; }
+        public string? TimerText { get; set; }
 
 
         protected async Task ConnectAsync()

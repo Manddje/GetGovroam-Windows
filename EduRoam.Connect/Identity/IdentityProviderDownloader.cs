@@ -189,8 +189,8 @@ namespace EduRoam.Connect.Identity
         /// <returns>identity provider profile object containing all profiles for given provider</returns>
         /// <param name="idProviderId">Find profiles belonging to provider with this ID</param>
         /// <exception cref="InvalidOperationException">There is no provider with id provided in <paramref name="idProviderId"/></exception>
-        public List<IdentityProviderProfile> GetIdentityProviderProfiles(string idProviderId)
-            => this.Providers.Where(p => p.Id == idProviderId).First().Profiles;
+        public List<IdentityProviderProfile> GetIdentityProviderProfiles(string? idProviderId)
+            => this.Providers.Where(p => p.Id == idProviderId).First().Profiles ?? [];
 
         /// <summary>
         /// Gets download link for EAP config from json and downloads it.
@@ -209,7 +209,7 @@ namespace EduRoam.Connect.Identity
 
             // adds profile ID to url containing json file, which in turn contains url to EAP config file download
             // gets url to EAP config file download from GenerateEapConfig object
-            var eapConfig = await this.DownloadEapConfig(new Uri(profile.EapConfigEndpoint)).ConfigureAwait(true);
+            var eapConfig = await this.DownloadEapConfig(new Uri(profile!.EapConfigEndpoint!)).ConfigureAwait(true);
             eapConfig.ProfileId = profileId;
             return eapConfig;
         }
@@ -252,7 +252,7 @@ namespace EduRoam.Connect.Identity
 
             foreach (var provider in this.Providers)
             {
-                foreach (var profile in provider.Profiles)
+                foreach (var profile in provider.Profiles ?? [])
                 {
                     if (profile.Id == profileId)
                     {
@@ -351,7 +351,7 @@ namespace EduRoam.Connect.Identity
             foreach (var key in data.AllKeys.Where(k => !string.IsNullOrWhiteSpace(k)))
             {
                 Debug.Assert(key != null, "data contains meta data items for retrieving a token");
-                list.Add(new KeyValuePair<string, string?>(key, data[key]));
+                list.Add(new KeyValuePair<string, string?>(key!, data[key]));
             }
             return this.PostForm(url, list, accept);
         }
@@ -528,7 +528,7 @@ namespace EduRoam.Connect.Identity
 
         private record DownloadResponseRecord
         {
-            public string FileType { get; set; } = null!;
+            public string? FileType { get; set; }
             public string Data { get; set; } = null!;
         }
     }

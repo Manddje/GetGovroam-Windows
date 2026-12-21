@@ -12,7 +12,7 @@ namespace EduRoam.CLI
 {
     internal class Program
     {
-        private static ServiceProvider serviceProvider;
+        private static ServiceProvider? serviceProvider;
 
         public static async Task Main(string[] args)
         {
@@ -20,7 +20,7 @@ namespace EduRoam.CLI
 
             serviceProvider = ServicesConfiguration.ConfigureServices();
 
-            var engine = serviceProvider.GetService<Engine>();
+            var engine = serviceProvider.GetRequiredService<Engine>();
 
             await engine.Run(args);
 

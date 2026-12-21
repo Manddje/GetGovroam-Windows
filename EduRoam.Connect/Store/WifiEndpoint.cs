@@ -6,7 +6,7 @@ namespace EduRoam.Connect.Store
 {
     public class WifiEndpoint
     {
-        public WifiEndpoint(string profileId, Uri tokenEndpoint, Uri EapEndpoint)
+        public WifiEndpoint(string? profileId, Uri tokenEndpoint, Uri EapEndpoint)
         {
             this.ProfileId = profileId;
             this.TokenEndpoint = tokenEndpoint;
@@ -14,7 +14,7 @@ namespace EduRoam.Connect.Store
         }
 
         [JsonProperty("Item1")] // For backward compatibility
-        public string ProfileId { get; }
+        public string? ProfileId { get; }
 
         [JsonProperty("Item2")] // For backward compatibility
         public Uri TokenEndpoint { get; }

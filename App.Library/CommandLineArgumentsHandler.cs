@@ -111,7 +111,7 @@ namespace App.Library
         /// <param name="path">The file to write, a file on the desktop when empty</param>
         /// <param name="showResult">Show the file in Explorer, or the reason when it could not be written</param>
         /// <returns>True when the file is written</returns>
-        public static bool SaveDiagnostics(string path, bool showResult)
+        public static bool SaveDiagnostics(string? path, bool showResult)
         {
             try
             {

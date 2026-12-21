@@ -23,7 +23,7 @@ namespace EduRoam.Connect.Tasks.Connectors
         {
             if (CheckIfEapConfigIsSupported(eapConfig))
             {
-                return GetConnectorAsync(eapConfig);
+                return GetConnectorAsync(eapConfig!);
             }
 
             return null;

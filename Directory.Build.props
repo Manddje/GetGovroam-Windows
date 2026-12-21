@@ -4,6 +4,11 @@
     <Version>4.2.6</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 
+    <!-- The build is free of warnings and stays that way: a new warning fails the build.
+         A newly published vulnerability in a package (NU19xx) stays a warning, so it cannot block a release by surprise -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+
     <!-- Only the version attributes are generated, the other attributes are in Properties\AssemblyInfo.cs -->
     <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
     <GenerateAssemblyDescriptionAttribute>false</GenerateAssemblyDescriptionAttribute>
