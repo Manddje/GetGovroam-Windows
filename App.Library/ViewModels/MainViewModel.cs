@@ -135,7 +135,7 @@ namespace App.Library.ViewModels
         public DelegateCommand CopyLinkCommand { get; protected set; }
         public DelegateCommand NotificationCommand { get; protected set; }
 
-        public Action CloseApp { get; set; }
+        public Action CloseApp { get; set; } = () => { };
 
         private bool _isLoading { get; set; }
         public bool IsLoading {
@@ -427,7 +427,7 @@ namespace App.Library.ViewModels
                 if (provider == null || provider.Profiles == null || provider.Profiles.Count == 0)
                 {
                     this.Logger.LogWarning("The organisation set by policy ({InstitutionId}) is not found or has no profiles", institutionId);
-                    this.SetActiveContent(new SelectInstitutionViewModel(this));
+                    await this.SetActiveContent(new SelectInstitutionViewModel(this));
                     return;
                 }
 
@@ -445,17 +445,17 @@ namespace App.Library.ViewModels
 
                 if (profile != null && !string.IsNullOrEmpty(profile.Id))
                 {
-                    await this.HandleProfileSelect(profile.Id, profile);
+                    await this.HandleProfileSelect(profile.Id!, profile);
                 }
                 else
                 {
-                    this.SetActiveContent(new SelectProfileViewModel(this));
+                    await this.SetActiveContent(new SelectProfileViewModel(this));
                 }
             }
             catch (Exception e)
             {
                 this.Logger.LogError(e, "Unable to select the organisation set by policy ({InstitutionId})", institutionId);
-                this.SetActiveContent(new SelectInstitutionViewModel(this));
+                await this.SetActiveContent(new SelectInstitutionViewModel(this));
             }
         }
         
@@ -507,7 +507,7 @@ namespace App.Library.ViewModels
                 // TODO: ^perhaps reuse logic from PersistingStore.IsReinstallable
                 this.Logger.LogInformation($"category: {nameof(this.HandleProfileSelect)}, {nameof(eapConfigXml)} was set");
 
-                eapConfig = EapConfig.FromXmlData(eapConfigXml);
+                eapConfig = EapConfig.FromXmlData(eapConfigXml!);
                 eapConfig.ProfileId = profileId;
             }
             else
@@ -517,14 +517,14 @@ namespace App.Library.ViewModels
 
             if (profile.OAuth)
             {
-                this.SetActiveContent(new OAuthViewModel(this));
+                await this.SetActiveContent(new OAuthViewModel(this));
             }
             else if (!string.IsNullOrWhiteSpace(profile.Redirect))
             {
                 // The address is opened in the webbrowser, anything but a web address could start a program
                 if (Uri.TryCreate(profile.Redirect, UriKind.Absolute, out var redirectUri) && redirectUri.Scheme == Uri.UriSchemeHttps)
                 {
-                    this.SetActiveContent(new RedirectViewModel(this, redirectUri));
+                    await this.SetActiveContent(new RedirectViewModel(this, redirectUri));
                 }
                 else
                 {
@@ -543,7 +543,7 @@ namespace App.Library.ViewModels
                 {
                     if (eapConfig.HasInfo && !skipOverview)
                     {
-                        this.SetActiveContent(new ProfileViewModel(this, eapConfig));
+                        await this.SetActiveContent(new ProfileViewModel(this, eapConfig));
                     }
                     else
                     {
@@ -552,7 +552,7 @@ namespace App.Library.ViewModels
 
                         if (installers.Any(installer => installer.IsInstalledByUs || !installer.IsInstalled))
                         {
-                            this.SetActiveContent(new CertificateViewModel(this, eapConfig));
+                            await this.SetActiveContent(new CertificateViewModel(this, eapConfig));
                         }
                         else
                         {
@@ -653,7 +653,7 @@ namespace App.Library.ViewModels
         {
             if (this.status.ActiveProfile)
             {
-                var profileId = this.status.Identity.Value.ProfileId!;
+                var profileId = this.status.Identity!.Value.ProfileId!;
 
                 Task.Run(() => this.HandleProfileSelect(profileId));
             }

@@ -279,12 +279,12 @@ public static class DiagnosticsReport
 
             text.AppendLine($"  {profile.ProfileName} on {profile.InterfaceId}: {(profile.IsHs2 ? "Passpoint" : "SSID")}, "
                 + $"credentials {(profile.HasUserData ? "installed" : "NOT installed")}, "
-                + (inWindows == null ? "NOT in Windows anymore" : $"in Windows ({inWindows.ProfileType}, {inWindows.Authentication}/{inWindows.Encryption}, connects automatically: {YesNo(inWindows.IsAutomatic)})")
+                + (inWindows == null ? "NOT in Windows anymore" : $"in Windows ({inWindows.ProfileType}, {inWindows.Document.Authentication}/{inWindows.Document.Encryption}, connects automatically: {YesNo(inWindows.Document.IsAutoConnectEnabled)})")
                 + (profile.IsHs2 ? string.Empty : $", network in range: {YesNo(inRange.Contains(profile.ProfileName))}"));
 
             if (inWindows != null && !profiles.Any(known => known.Name == inWindows.Name))
             {
-                profiles.Add((inWindows.Name, Redaction.WlanProfile(inWindows.ProfileXml)));
+                profiles.Add((inWindows.Name, Redaction.WlanProfile(inWindows.Document.Xml)));
             }
         }
 
@@ -293,7 +293,7 @@ public static class DiagnosticsReport
         text.AppendLine($"All Wi-Fi profiles in Windows ({installed.Count}):");
         foreach (var pack in installed)
         {
-            text.AppendLine($"  {pack.Position,2}. {pack.Name} on {pack.Interface.Description}: {pack.ProfileType}, {pack.Authentication}/{pack.Encryption}");
+            text.AppendLine($"  {pack.Position,2}. {pack.Name} on {pack.Interface.Description}: {pack.ProfileType}, {pack.Document.Authentication}/{pack.Document.Encryption}");
         }
     }
 

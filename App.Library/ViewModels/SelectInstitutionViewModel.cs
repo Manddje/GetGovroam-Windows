@@ -91,12 +91,12 @@ namespace App.Library.ViewModels
             return new ObservableCollection<IdentityProvider>(institutes);
         }
 
-        private static IdentityProvider GetUrlProvider(string url)
+        private static IdentityProvider? GetUrlProvider(string url)
         {
             url = url.Trim('.');
             if (!url.StartsWith("https://") && !url.StartsWith("http://") && url.Count(c => c == '.') >= 1)
                 url = $"https://{url}";
-            Uri uri;
+            Uri? uri;
             // Only https, a profile received over plain http can be replaced by anyone on the network
             if (Uri.TryCreate(url, UriKind.Absolute, out uri) && uri.PathAndQuery == "/" && uri.Scheme == "https")
             {
@@ -119,20 +119,20 @@ namespace App.Library.ViewModels
         protected override async Task NavigateNextAsync()
         {
             var provider = this.Owner.State.SelectedIdentityProvider ?? GetUrlProvider(this.searchText.Trim());
-            if(provider.DownloadMetadataOnSelect)
+            if(provider?.DownloadMetadataOnSelect == true)
             {
                 try
                 {
                     this.Owner.State.SelectedIdentityProvider = await InstitutesTask.GetProfileFromUrlAsync(this.searchText);
                 } catch (EduroamAppUserException ex)
                 {
-                    this.Owner.SetActiveContent(new ConfirmViewModel(this.Owner, string.Format("{0}{1}", ex.UserFacingMessage, string.IsNullOrEmpty(ex.Message) ? "" : $": {ex.Message}"), () => { this.Owner.SetActiveContent(this); }));
+                    await this.Owner.SetActiveContent(new ConfirmViewModel(this.Owner, string.Format("{0}{1}", ex.UserFacingMessage, string.IsNullOrEmpty(ex.Message) ? "" : $": {ex.Message}"), () => { this.Owner.SetActiveContent(this); }));
                     this.Owner.Logger.LogError(string.Format("{0}{1}", ex.UserFacingMessage, string.IsNullOrEmpty(ex.Message) ? "" : $": {ex.Message}"));
                     return;
                 }
             }
 
-            var availableProfiles = this.Owner.State.SelectedIdentityProvider?.Profiles.Count ?? 0;
+            var availableProfiles = this.Owner.State.SelectedIdentityProvider?.Profiles?.Count ?? 0;
 
             if (availableProfiles == 0)
             {
@@ -140,16 +140,16 @@ namespace App.Library.ViewModels
             }
             else if (availableProfiles == 1) // skip the profile select and go with the first one
             {
-                var autoProfile = this.Owner.State.SelectedIdentityProvider!.Profiles.Single();
+                var autoProfile = this.Owner.State.SelectedIdentityProvider!.Profiles!.Single();
 
                 if (!string.IsNullOrEmpty(autoProfile.Id))
                 {
-                    await this.Owner.HandleProfileSelect(autoProfile.Id, autoProfile);
+                    await this.Owner.HandleProfileSelect(autoProfile.Id!, autoProfile);
                 }
             }
             else
             {
-                this.Owner.SetActiveContent(new SelectProfileViewModel(this.Owner));
+                await this.Owner.SetActiveContent(new SelectProfileViewModel(this.Owner));
             }
         }
 
@@ -180,7 +180,7 @@ namespace App.Library.ViewModels
                 // TODO: ^perhaps reuse logic from PersistingStore.IsReinstallable
                 Debug.WriteLine(nameof(eapConfigXml) + " was set", category: nameof(HandleProfileSelectAsync));
 
-                eapConfig = EapConfig.FromXmlData(eapConfigXml);
+                eapConfig = EapConfig.FromXmlData(eapConfigXml!);
                 eapConfig.ProfileId = profileId;
             }
             else

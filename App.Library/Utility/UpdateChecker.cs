@@ -1,6 +1,6 @@
 ﻿using Semver;
 
-using System.Net;
+using System.Net.Http;
 using System;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -28,6 +28,8 @@ public static class UpdateChecker
         gitHubBaseUrl: Settings.Settings.GitHubUpdateUrl,
         applicationName: Settings.Settings.ApplicationName,
         architecture: ArchitectureHelper.GetNativeArch().ToString().ToLower());
+
+    private static readonly HttpClient Http = new();
 
     public static UpdateResponseRootDto UpdateData { get; set; } = new();       
     public static bool IsUpdateAvailable { get; set; }
@@ -62,9 +64,9 @@ public static class UpdateChecker
 
         try
         {
-            NewVersion = SemVersion.Parse(UpdateData.CurrentVersion, SemVersionStyles.Strict);
+            NewVersion = SemVersion.Parse(UpdateData.CurrentVersion!, SemVersionStyles.Strict);
 
-            var parsedMinimalSupportedVersion = Version.Parse(UpdateData.MinimalSupportedVersion);
+            var parsedMinimalSupportedVersion = Version.Parse(UpdateData.MinimalSupportedVersion ?? string.Empty);
             MinimalSupportedVersion = new SemVersion(parsedMinimalSupportedVersion.Major, parsedMinimalSupportedVersion.Minor, parsedMinimalSupportedVersion.Build);
         }
         catch (Exception e)
@@ -99,9 +101,13 @@ public static class UpdateChecker
                 return false;
             }
 
-            using (var client = new WebClient())
+            // Only the headers are awaited here, so the time limit of the client does not cut off a slow download
+            using (var response = await Http.GetAsync(downloadUri, HttpCompletionOption.ResponseHeadersRead))
             {
-                await client.DownloadFileTaskAsync(downloadUri, tempPath);
+                response.EnsureSuccessStatusCode();
+
+                using var file = File.Create(tempPath);
+                await response.Content.CopyToAsync(file);
             }
 
             if (!AuthenticodeVerifier.IsTrustedUpdate(tempPath, SelfInstaller.RunningExePath, out var reason))
@@ -141,8 +147,7 @@ public static class UpdateChecker
     {
         try
         {
-            using var webClient = new WebClient();
-            var response = await webClient.DownloadStringTaskAsync(url);
+            var response = await Http.GetStringAsync(url);
 
             var deserializedObject = JsonConvert.DeserializeObject<UpdateResponseDto>(response);
             UpdateData = deserializedObject?.UpdateRoot ?? new();

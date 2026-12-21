@@ -23,7 +23,7 @@ namespace EduRoam.Connect.Tasks.Connectors
         {
             if (CheckIfEapConfigIsSupported(eapConfig))
             {
-                return GetConnectorAsync(eapConfig);
+                return GetConnectorAsync(eapConfig!);
             }
 
             return null;
@@ -76,7 +76,7 @@ namespace EduRoam.Connect.Tasks.Connectors
             {
                 ConnectToEduroam.RemoveAllWLANProfiles();
             }
-            catch (Exception exc)
+            catch (Exception)
             {
                 // Ignore
             }

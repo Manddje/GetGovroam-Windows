@@ -35,7 +35,7 @@ namespace EduRoam.CLI.Commands
 
                 if (!string.IsNullOrWhiteSpace(institute))
                 {
-                    await ShowProfilesAsync(institute, query);
+                    await ShowProfilesAsync(institute!, query);
                 }
                 else
                 {

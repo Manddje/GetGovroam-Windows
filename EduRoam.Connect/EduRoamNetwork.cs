@@ -167,6 +167,8 @@ namespace EduRoam.Connect
 #endif
                     }
 
+#pragma warning disable CS0162 // What follows is only reached in a DEBUG build, a release build has returned above
+
                     // -2147467259 == 0x80004005, which is the most generic error code Windows has to offer
                     // Useless but fun reading:
                     // https://support.microsoft.com/en-us/windows/fix-error-0x80004005-9acfca89-b5e4-b976-6fa1-ef358450f3ac
@@ -205,6 +207,7 @@ namespace EduRoam.Connect
 
                     // Not ignored, so throw
                     throw;
+#pragma warning restore CS0162
                 }
             }
         }

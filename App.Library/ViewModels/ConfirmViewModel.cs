@@ -10,11 +10,11 @@ namespace App.Library.ViewModels
     internal class ConfirmViewModel : BaseViewModel
     {
         private readonly Action onConfirm;
-        private readonly Action onDeny;
+        private readonly Action? onDeny;
         public string ConfirmText { get; set; }
         public bool ShowDenyButton { get; set; }
         public DelegateCommand ConfirmCommand { get; }
-        public DelegateCommand DenyCommand { get; }
+        public DelegateCommand? DenyCommand { get; }
 
         public ConfirmViewModel(MainViewModel owner, string textBlockText, Action onConfirm, Action onDeny) : base(owner)
         {
@@ -33,7 +33,7 @@ namespace App.Library.ViewModels
             this.ConfirmCommand = new DelegateCommand(this.Confirm);
         }
 
-        public override string PageTitle { get; }
+        public override string PageTitle => string.Empty;
         protected override bool CanNavigateNextAsync()
         {
             return false;

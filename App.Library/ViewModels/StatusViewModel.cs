@@ -71,8 +71,8 @@ namespace App.Library.ViewModels
                     var diffDate = (this.status.ExpirationDate - DateTime.Now);
                     if (!diffDate.HasValue || !this.ShowProfileStatus) return false;
 
-                    return ((this.status.ExpirationDate - DateTime.Now).Value.Days <= Settings.Settings.DaysLeftForNotification);
-                } catch(Exception ex)
+                    return diffDate.Value.Days <= Settings.Settings.DaysLeftForNotification;
+                } catch(Exception)
                 {
                     return false;
                 }

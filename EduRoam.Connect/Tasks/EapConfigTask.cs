@@ -58,7 +58,7 @@ namespace EduRoam.Connect.Tasks
             }
 
             var profiles = await ProfilesTask.GetProfilesAsync(nameOfinstitute);
-            var profile = profiles.FirstOrDefault(p => p.Name.Equals(profileName, StringComparison.InvariantCultureIgnoreCase));
+            var profile = profiles.FirstOrDefault(p => string.Equals(p.Name, profileName, StringComparison.InvariantCultureIgnoreCase));
 
             if (profile == null)
             {
@@ -142,7 +142,7 @@ namespace EduRoam.Connect.Tasks
             }
 
             // if OAuth
-            if (profile.OAuth || !string.IsNullOrEmpty(profile.Redirect))
+            if (profile!.OAuth || !string.IsNullOrEmpty(profile.Redirect))
             {
                 return null;
             }
@@ -150,7 +150,7 @@ namespace EduRoam.Connect.Tasks
             try
             {
                 return await Task.Run(()
-                    => idpDownloader.DownloadEapConfig(profile.Id)
+                    => idpDownloader.DownloadEapConfig(profile.Id!)
                 );
             }
             catch (ApiUnreachableException e)

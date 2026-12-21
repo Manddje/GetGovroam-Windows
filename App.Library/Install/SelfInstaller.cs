@@ -40,9 +40,9 @@ namespace App.Library.Install
             {
                 DisplayName = Settings.Settings.ApplicationName,  // [REQUIRED] ProductName
                 Publisher = Settings.Settings.Publisher,  // [REQUIRED] Manufacturer
-                Version = RunningVersion.ToString(),
-                VersionMajor = RunningVersion.Major.ToString(),
-                VersionMinor = RunningVersion.Minor.ToString(),
+                Version = RunningVersion!.ToString(),
+                VersionMajor = RunningVersion!.Major.ToString(),
+                VersionMinor = RunningVersion!.Minor.ToString(),
                 HelpLink = Settings.Settings.HelpUrl,  // ARPHELPLINK
                 HelpTelephone = null!,  // ARPHELPTELEPHONE
                 InstallSource = null!,  // SourceDir
@@ -294,7 +294,7 @@ namespace App.Library.Install
                 // Actually, let's do that anyway, so rollback gets easier.
 
                 var tryDelete = false;
-                SemVersion version = null;
+                SemVersion? version = null;
                 try
                 {
                     version = this.GetFileVersion(this.UserInstallExePath);
@@ -403,7 +403,7 @@ namespace App.Library.Install
                 System.IO.File.Move(path, moveTarget);
                 return true;
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 return false;
             }
@@ -511,7 +511,7 @@ namespace App.Library.Install
                 var shellType = Type.GetTypeFromProgID("WScript.Shell");
                 if (shellType != null)
                 {
-                    dynamic wshell = Activator.CreateInstance(shellType);
+                    dynamic wshell = Activator.CreateInstance(shellType)!;
                     var lnk = wshell.CreateShortcut(this.UserStartMenuLnkPath);
                     lnk.TargetPath = this.UserInstallExePath;
                     lnk.WorkingDirectory = this.UserInstallDir;
@@ -1032,7 +1032,7 @@ namespace App.Library.Install
         {
             return !this.IsRunningInGlobalInstallLocation && CanUpdate(RunningVersion, latestVersion);
         }
-        public static bool CanUpdate(SemVersion current, SemVersion latest)
+        public static bool CanUpdate(SemVersion? current, SemVersion? latest)
         {
             return SemVersion.ComparePrecedence(current, latest) == -1;
         }
@@ -1041,7 +1041,7 @@ namespace App.Library.Install
         /// </summary>
         /// <param name="latestVersion"></param>
         /// <returns></returns>
-        public bool CanUpdateUserInstalled(SemVersion latestVersion)
+        public bool CanUpdateUserInstalled(SemVersion? latestVersion)
         {
             if (this.IsRunningInGlobalInstallLocation) return false;
             var installedVersion = this.GetFileVersion(this.UserInstallExePath);
@@ -1094,7 +1094,7 @@ namespace App.Library.Install
             }
         }
 
-        public SemVersion GetRunningVersion() => RunningVersion;
+        public SemVersion? GetRunningVersion() => RunningVersion;
         #endregion
     }
 

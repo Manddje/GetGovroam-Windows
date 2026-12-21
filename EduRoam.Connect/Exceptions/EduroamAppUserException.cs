@@ -19,10 +19,8 @@ namespace EduRoam.Connect.Exceptions
 
         protected EduroamAppUserException(SerializationInfo serializationInfo, StreamingContext streamingContext) : base(serializationInfo, streamingContext)
         {
-            if (string.IsNullOrWhiteSpace(this.UserFacingMessage))
-            {
-                throw new ArgumentOutOfRangeException(nameof(this.UserFacingMessage));
-            }
+            // The user facing message does not travel with a serialized exception
+            this.UserFacingMessage = this.Message;
         }
     }
 }

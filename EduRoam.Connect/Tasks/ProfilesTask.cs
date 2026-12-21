@@ -36,7 +36,7 @@ namespace EduRoam.Connect.Tasks
             await idpDownloader.LoadProviders();
             if (idpDownloader.Loaded)
             {
-                var provider = idpDownloader.ProvidersSortedByCountry.SingleOrDefault(provider => provider.Name.Equals(institute, StringComparison.InvariantCultureIgnoreCase));
+                var provider = idpDownloader.ProvidersSortedByCountry.SingleOrDefault(provider => string.Equals(provider.Name, institute, StringComparison.InvariantCultureIgnoreCase));
 
                 if (provider == null)
                 {
@@ -49,7 +49,7 @@ namespace EduRoam.Connect.Tasks
                     return profiles;
                 }
 
-                return profiles.Where(provider => provider.Name.ToUpper().Contains(query)); // somehow cannot use Contains(string, StringComparer.CurrentCultureIgnoreCase)
+                return profiles.Where(provider => provider.Name != null && provider.Name.ToUpper().Contains(query)); // somehow cannot use Contains(string, StringComparer.CurrentCultureIgnoreCase)
 
             }
 

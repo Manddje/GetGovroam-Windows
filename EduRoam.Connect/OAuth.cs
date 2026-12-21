@@ -108,7 +108,7 @@ namespace EduRoam.Connect
             }
 
             // Extract query parameters from response url
-            var queryParams = HttpUtility.ParseQueryString(responseUrl.Query);
+            var queryParams = HttpUtility.ParseQueryString(responseUrl!.Query);
 
             // check if user chose to reject authorization
             if (queryParams.Get("error") == "access_denied")

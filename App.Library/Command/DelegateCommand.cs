@@ -19,7 +19,7 @@ namespace App.Library.Command
             this.CommandWithParamAction = commandAction;
         }
 
-        public event EventHandler CanExecuteChanged
+        public event EventHandler? CanExecuteChanged
         {
             add => CommandManager.RequerySuggested += value;
             remove => CommandManager.RequerySuggested -= value;

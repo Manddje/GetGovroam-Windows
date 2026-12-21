@@ -325,7 +325,7 @@ namespace EduRoam.Connect
             {
                 try
                 {
-                    var xml = (await IdentityProviderDownloader.Instance.DownloadEapConfig(profileId)).RawOriginalEapConfigXmlData;
+                    var xml = (await IdentityProviderDownloader.Instance.DownloadEapConfig(profileId!)).RawOriginalEapConfigXmlData;
 
                     var identityProvider = this.store.IdentityProvider?.WithEapConfigXml(xml);
                     this.store.UpdateIdentity(identityProvider);

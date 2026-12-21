@@ -254,7 +254,7 @@ Every push to a branch is built on Windows by GitHub Actions ([.github/workflows
    and each executable has the right platform.
 3. The installers, their Intune packages, the policy templates and the scripts for Intune are created.
    Everything is attached to the run as the artifact `windows-app`.
-   Screenshots of the app are attached as the artifact `screenshots`, to review a change of the interface.
+   For a release, screenshots of the app are attached as the artifact `screenshots`.
 4. The ARM64 installers are installed on a Windows on ARM machine of GitHub, where the app is started
    and uninstalled again (job `test-arm64`).
 5. The x64 installer is installed over the latest published release, which it has to replace when it is newer and
