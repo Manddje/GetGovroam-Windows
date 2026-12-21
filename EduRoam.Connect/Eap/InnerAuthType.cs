@@ -1,8 +1,8 @@
 ﻿namespace EduRoam.Connect.Eap
 {
     /// <summary>
-    /// The type of authentification used in the inner tunnel.
-    /// Also known as stage 2 authentification.
+    /// The type of authentication used in the inner tunnel.
+    /// Also known as stage 2 authentication.
     /// </summary>
     public enum InnerAuthType
     {

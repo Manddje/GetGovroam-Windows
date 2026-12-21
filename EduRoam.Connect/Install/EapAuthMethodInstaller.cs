@@ -11,7 +11,7 @@ namespace EduRoam.Connect
 
     /// <summary>
     /// A class which helps you install one of the authMethods
-    /// in a EapConfig, designed to be interactive wiht the user.
+    /// in a EapConfig, designed to be interactive with the user.
     /// </summary>
     public class EapAuthMethodInstaller
     {
@@ -24,7 +24,7 @@ namespace EduRoam.Connect
         /// <summary>
         /// Constructs a EapAuthMethodInstaller
         /// </summary>
-        /// <param name="authMethod">The authentification method to attempt to install</param>
+        /// <param name="authMethod">The authentication method to attempt to install</param>
         public EapAuthMethodInstaller(Eap.AuthenticationMethod authMethod)
         {
             this.AuthMethod = authMethod ?? throw new ArgumentNullException(paramName: nameof(authMethod));

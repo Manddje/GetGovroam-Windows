@@ -119,7 +119,7 @@ namespace EduRoam.Connect
         /// <summary>
         /// Deletes all network profile matching ssid, which is "eduroam" by default
         /// </summary>
-        /// <returns>True if all profile deletions were succesful</returns>
+        /// <returns>True if all profile deletions were successful</returns>
         internal static void RemoveAllWLANProfiles()
         {
             Exception? ex = null;

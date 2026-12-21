@@ -99,7 +99,7 @@ namespace EduRoam.Connect.Tasks
         }
 
         /// <summary>
-        /// Loads info regarding the certficate of the persising store and displays it to the usr
+        /// Loads info regarding the certificate of the persisting store and displays it to the user
         /// </summary>
         private static string GetExpirationInfo()
         {

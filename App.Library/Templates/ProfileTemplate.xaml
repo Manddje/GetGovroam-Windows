@@ -153,6 +153,7 @@
                     VerticalAlignment="Top"
                     Command="{Binding SelectOtherInstitutionCommand}"
                     Content="{x:Static lang:Resources.ProfileSelectOtherInstitution}"
+                    AutomationProperties.Name="{Binding SelectOtherAccessibleName}"
                     Visibility="{Binding Owner.SelfTestSuccess, Converter={StaticResource BooleanToVisibilityConverter}}"
                     Style="{DynamicResource WhiteButtonStyle}" />
             </Grid>

@@ -38,6 +38,11 @@ public abstract class BaseViewModel : NotifyPropertyChanged
 
     public virtual string PreviousTitle => SharedResources.ButtonPrevious;
 
+    /// <summary>
+    /// What a screen reader calls the previous button, for a page that can tell where it leads
+    /// </summary>
+    public virtual string PreviousAccessibleName => this.PreviousTitle;
+
     public virtual string NextTitle => SharedResources.ButtonNext;
 
     protected abstract bool CanNavigateNextAsync();

@@ -228,7 +228,7 @@ namespace EduRoam.Connect
             IEnumerable<string> serverNames,
             IEnumerable<string> caThumbprints)
         {
-            // creates the root xml strucure, with references to some of its descendants
+            // creates the root xml structure, with references to some of its descendants
             XElement configElement;
             var eapConfiguration =
                 new XElement(nsEHC + "EapHostConfig",

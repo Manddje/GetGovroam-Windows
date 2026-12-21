@@ -2,6 +2,7 @@
 
 using EduRoam.Connect.Eap;
 using EduRoam.Connect.Tasks;
+using EduRoam.Localization;
 
 using Microsoft.Extensions.Logging;
 
@@ -88,7 +89,21 @@ namespace App.Library.ViewModels
             }
         }
 
-        public override string PageTitle => string.Empty;
+        public override string PageTitle
+        {
+            get
+            {
+                var organisation = this.eapConfig.InstitutionInfo.DisplayName;
+                return string.IsNullOrWhiteSpace(organisation)
+                    ? string.Empty
+                    : string.Format(Resources.EnrollmentCertificatesTitle, organisation);
+            }
+        }
+
+        public override string PreviousAccessibleName =>
+            this.Owner.State.NavigationHistory.FirstOrDefault() is ProfileViewModel profile && !string.IsNullOrWhiteSpace(profile.Name)
+            ? string.Format(Resources.EnrollmentPreviousProfile, profile.Name)
+            : base.PreviousAccessibleName;
 
         public ObservableCollection<CertificateInstallerViewModel> Installers { get; }
 

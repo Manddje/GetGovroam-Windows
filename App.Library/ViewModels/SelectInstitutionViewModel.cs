@@ -155,7 +155,7 @@ namespace App.Library.ViewModels
 
         /// <summary>
 		/// downloads eap config based on profileId
-		/// seperated into its own function as this can happen either through
+		/// separated into its own function as this can happen either through
 		/// user selecting a profile or a profile being autoselected
 		/// </summary>
 		/// <param name="profileId"></param>

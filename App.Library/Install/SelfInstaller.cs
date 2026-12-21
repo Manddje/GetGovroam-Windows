@@ -206,7 +206,7 @@ namespace App.Library.Install
         /// <summary>
         /// Uninstalls the program, this will also remove all configuration unless the application is also globally installed
         /// </summary>
-        /// <param name="shutdownAction">a action which will shut down the application in the way you want, recieves true on successfull uninstall</param>
+        /// <param name="shutdownAction">a action which will shut down the application in the way you want, receives true on successful uninstall</param>
         /// <returns>Whether removing succeeded, same value as was passed to shutdownAction</returns>
         /// <param name="beforeRemovingFile">
         /// Called when everything but the application itself is removed. The last moment to show something:
@@ -332,7 +332,7 @@ namespace App.Library.Install
             File.Copy(ThisExePath, InstallExePath, overwrite: true); // BAD: keeps NTFS streams which we don't want
             */
             //
-            // Reading and writing manually works better, because then the resulting .exe can be openend
+            // Reading and writing manually works better, because then the resulting .exe can be opened
             // at startup or by the scheduler without the user getting "Are you sure you want to run this software?"
             var binaryExe = System.IO.File.ReadAllBytes(path);
             System.IO.File.WriteAllBytes(this.UserInstallExePath, binaryExe);

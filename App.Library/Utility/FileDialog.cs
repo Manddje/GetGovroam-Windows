@@ -40,7 +40,7 @@ namespace App.Library.Utility
 
         /// <summary>
 		/// Checks if a config file has been selected,
-		/// and if the filepath and type extention is valid.
+		/// and if the filepath and type extension is valid.
 		/// </summary>
 		/// <returns>True if valid file, false if not.</returns>
 		internal static bool ValidateFile(string filePath, List<string> fileTypes)

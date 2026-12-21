@@ -23,10 +23,9 @@
             <TextBlock
                 Grid.Row="0"
                 Margin="8,0,8,16"
-                Text="{x:Static lang:Resources.CertificateTitleStart}"
+                Text="{x:Static lang:Resources.EnrollmentCertificatesPurpose}"
                 TextAlignment="Center"
-                FontSize="{StaticResource Font.Large}"
-                FontWeight="SemiBold"
+                Foreground="{DynamicResource SecondaryTextBrush}"
                 Visibility="{Binding AllCertificatesAreInstalled, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
                 TextWrapping="Wrap"/>
 
