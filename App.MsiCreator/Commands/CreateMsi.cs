@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.CommandLine;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Xml.Linq;
 
 using WixSharp;
 
@@ -126,6 +128,11 @@ namespace App.MsiCreator.Commands
             // project.BannerImage  = <Image path>
             // project.LicenceFile = <path to .rtf file>;            
 
+            if (platform == Platform.arm64)
+            {
+                project.WixSourceGenerated += MarkComponentsAs64Bit;
+            }
+
             var msi = Compiler.BuildMsi(project);
 
             if (msi == null)
@@ -136,6 +143,39 @@ namespace App.MsiCreator.Commands
             {
                 Debug.WriteLine($".msi created ({msi})");
             }
+        }
+
+        /// <summary>
+        /// WixSharp only knows x64 as a 64 bit platform. For ARM64 it leaves the component of the executable
+        /// 32 bit and places the registry components in the 32 bit Program Files folder, which the validation
+        /// of the package reports as errors (ICE80).
+        /// </summary>
+        private static void MarkComponentsAs64Bit(XDocument document)
+        {
+            foreach (var component in document.Descendants().Where(element => element.Name.LocalName == "Component"))
+            {
+                if (component.Attribute("Win64") == null)
+                {
+                    component.SetAttributeValue("Win64", "yes");
+                }
+            }
+
+            var directories = document.Descendants().Where(element => element.Name.LocalName == "Directory").ToList();
+            var folder32 = directories.FirstOrDefault(directory => (string?)directory.Attribute("Id") == "ProgramFilesFolder");
+            var folder64 = directories.FirstOrDefault(directory => (string?)directory.Attribute("Id") == "ProgramFiles64Folder");
+            if (folder32 == null || folder64 == null)
+            {
+                return;
+            }
+
+            // The folder only holds the registry components, which need a folder to belong to
+            foreach (var child in folder32.Elements().ToList())
+            {
+                child.Remove();
+                folder64.Add(child);
+            }
+
+            folder32.Remove();
         }
     }
 }
