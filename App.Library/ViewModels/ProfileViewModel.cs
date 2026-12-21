@@ -40,6 +40,13 @@ namespace App.Library.ViewModels
 
         public DelegateCommand SelectOtherInstitutionCommand { get; private set; }
 
+        /// <summary>
+        /// What a screen reader calls the button to select another profile: it tells which one is selected now
+        /// </summary>
+        public string SelectOtherAccessibleName => string.IsNullOrWhiteSpace(this.Name)
+            ? EduRoam.Localization.Resources.ProfileSelectOtherInstitution
+            : string.Format(EduRoam.Localization.Resources.EnrollmentChangeProfile, this.Name);
+
         public DelegateCommand ShowTermsOfUseCommand { get; private set; }
 
         public ProviderInfo InstitutionInfo => this.eapConfig.InstitutionInfo;

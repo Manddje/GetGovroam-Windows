@@ -359,7 +359,7 @@ Please select a different organisation or profile.
 Exception: {0}</value>
   </data>
   <data name="ErrorUnsupportedProfile" xml:space="preserve">
-    <value>The profile you have selected is not supported by this application. No supported authentification method was found.</value>
+    <value>The profile you have selected is not supported by this application. No supported authentication method was found.</value>
   </data>
   <data name="ErrorWirelessUnavailable" xml:space="preserve">
     <value>Wireless is unavailable on this computer</value>
@@ -582,7 +582,7 @@ Exception: {0}</value>
     <value>No profiles found</value>
   </data>
   <data name="WarningNoSupportedAuthenticationMethod" xml:space="preserve">
-    <value>No supported authentification method was found.</value>
+    <value>No supported authentication method was found.</value>
   </data>
   <data name="WarningProfileNotSupported" xml:space="preserve">
     <value>The profile you have selected is not supported by this application.</value>
@@ -757,5 +757,38 @@ return to the app.</value>
   </data>
   <data name="AppCommandLineHelpFlagsAutoStart" xml:space="preserve">
     <value>/autostart  The same, but only when the administrator turned on the setting AutoStart. The installer runs this at logon</value>
+  </data>
+  <data name="EnrollmentCertificatesPurpose" xml:space="preserve">
+    <value>Install the listed certificates so Windows can verify the Wi-Fi server before connecting.</value>
+  </data>
+  <data name="EnrollmentCertificatesTitle" xml:space="preserve">
+    <value>Certificates for {0}</value>
+  </data>
+  <data name="EnrollmentChangeProfile" xml:space="preserve">
+    <value>Select another profile. Currently selected: {0}</value>
+  </data>
+  <data name="EnrollmentInstallRoot" xml:space="preserve">
+    <value>Install trusted root certificate {0}</value>
+  </data>
+  <data name="EnrollmentPreviousProfile" xml:space="preserve">
+    <value>Previous, review {0}</value>
+  </data>
+  <data name="EnrollmentRootInstalled" xml:space="preserve">
+    <value>Trusted root certificate installed: {0}</value>
+  </data>
+  <data name="OAuthBrowserNotOpened" xml:space="preserve">
+    <value>Did no browser open? Open it again, or copy the address and paste it in a browser on this computer.</value>
+  </data>
+  <data name="OAuthOpenBrowserAgain" xml:space="preserve">
+    <value>Open the browser again</value>
+  </data>
+  <data name="OAuthCopyLoginAddress" xml:space="preserve">
+    <value>Copy the login address</value>
+  </data>
+  <data name="OAuthLoginAddressCopied" xml:space="preserve">
+    <value>The login address is copied</value>
+  </data>
+  <data name="OAuthBrowserFailed" xml:space="preserve">
+    <value>The browser could not be opened. Copy the login address and paste it in a browser on this computer.</value>
   </data>
 </root>

@@ -30,7 +30,7 @@ namespace EduRoam.Connect.Eap
         public string? ClientCertificatePassphrase { get; } // passphrase for ^
         public string? ClientOuterIdentity { get; } // expect it to have a realm. Also known as: anonymous identity, routing identity
         public string? ClientInnerIdentitySuffix { get; } // realm
-        public bool ClientInnerIdentityHint { get; } // Wether to disallow subrealms or not (see https://github.com/GEANT/CAT/issues/190)
+        public bool ClientInnerIdentityHint { get; } // Whether to disallow subrealms or not (see https://github.com/GEANT/CAT/issues/190)
 
         public bool IsHS20Supported { get => this.EapConfig?.CredentialApplicabilities.Any(cred => cred.ConsortiumOid != null) ?? false; }
         public bool IsSSIDSupported { get => this.EapConfig?.CredentialApplicabilities.Any(cred => cred.Ssid != null && cred.Ssid.Length != 0) ?? false; }
@@ -166,7 +166,7 @@ namespace EduRoam.Connect.Eap
 
         #region Verification
 
-        // methods to check if the authentification method is complete, and methods to mend it
+        // methods to check if the authentication method is complete, and methods to mend it
 
         /// <summary>
         /// If this returns true, then the user must provide the login credentials

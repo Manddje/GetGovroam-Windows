@@ -103,7 +103,7 @@ namespace EduRoam.Connect
             if (!(responseUrl?.IsWellFormedOriginalString() ?? false)
                     || string.IsNullOrEmpty(responseUrl?.ToString()))
             {
-                throw new EduroamAppUserException("oauth empty reponse url",
+                throw new EduroamAppUserException("oauth empty response url",
                     userFacingMessage: "HTTP request returned nothing valid.");
             }
 

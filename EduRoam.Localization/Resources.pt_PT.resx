@@ -359,7 +359,7 @@ Please select a different organisation or profile.
 Exception: {0}</value>
   </data>
   <data name="ErrorUnsupportedProfile" xml:space="preserve">
-    <value>The profile you have selected is not supported by this application. No supported authentification method was found.</value>
+    <value>The profile you have selected is not supported by this application. No supported authentication method was found.</value>
   </data>
   <data name="ErrorWirelessUnavailable" xml:space="preserve">
     <value>Wireless is unavailable on this computer</value>

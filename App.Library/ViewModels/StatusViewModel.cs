@@ -85,6 +85,13 @@ namespace App.Library.ViewModels
 
         public string ConnectToResource => string.Format(Resources.ButtonAppConnect, Settings.Settings.NetworkName);
 
+        /// <summary>
+        /// What a screen reader calls the first button: it tells which profile is selected now
+        /// </summary>
+        public string SelectOtherAccessibleName => this.ShowProfileStatus
+            ? string.Format(Resources.EnrollmentChangeProfile, this.ProfileName)
+            : this.ConnectToResource;
+
         private void SelectOtherInstitution()
         {
             this.Owner.SelectInstitution();

@@ -64,7 +64,7 @@ namespace EduRoam.Connect.Store
         public abstract void ClearWifiRefreshToken();
 
         /// <summary>
-        /// Check if there is installed any valid (not neccesarily tested) connection
+        /// Check if there is installed any valid (not necessarily tested) connection
         /// </summary>
         public bool AnyValidWLANProfile
         {
