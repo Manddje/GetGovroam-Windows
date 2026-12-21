@@ -3,7 +3,10 @@ using EduRoam.Connect.Exceptions;
 using EduRoam.Connect.Identity;
 using EduRoam.Localization;
 
+using Microsoft.Win32;
+
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -166,7 +169,12 @@ namespace EduRoam.Connect.Tasks
 		/// Checks if an EAP-config file exists in the same folder as the executable.
 		/// If the installed app and a EAP-config was bundled in a EXE using 7z, then this case will trigger
 		/// </summary>
-		/// <returns>EapConfig or null</returns>
+		/// <remarks>
+		/// A file only counts as bundled when it is the only EAP-config file in that folder,
+		/// and the folder is not the Downloads or Desktop folder of the user:
+		/// files there were most likely downloaded earlier and are not meant to be installed.
+		/// </remarks>
+		/// <returns>Path of the file or null</returns>
 		public static string? GetBundledEapConfigFile()
         {
             var appExeLocation = Path.GetDirectoryName(Assembly.GetEntryAssembly()!.Location);
@@ -176,8 +184,87 @@ namespace EduRoam.Connect.Tasks
                 return null;
             }
 
-            var files = Directory.GetFiles(appExeLocation, "*.eap-config");
-            return files.FirstOrDefault();
+            return FindBundledEapConfigFile(appExeLocation, GetDownloadAndDesktopDirectories());
+        }
+
+        /// <summary>
+        /// Finds the EAP-config file that was bundled with an executable in <paramref name="directory"/>.
+        /// </summary>
+        /// <param name="directory">The folder of the executable</param>
+        /// <param name="personalDirectories">Folders where loose files are not treated as bundled</param>
+        /// <returns>Path of the file, null when there is none, more than one, or the folder is a personal one</returns>
+        public static string? FindBundledEapConfigFile(string directory, IEnumerable<string> personalDirectories)
+        {
+            if (personalDirectories.Any(personal => IsSameDirectory(personal, directory)))
+            {
+                return null;
+            }
+
+            string[] files;
+            try
+            {
+                files = Directory.GetFiles(directory, "*.eap-config");
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return null;
+            }
+
+            return files.Length == 1 ? files[0] : null;
+        }
+
+        private static bool IsSameDirectory(string first, string second)
+        {
+            if (string.IsNullOrWhiteSpace(first) || string.IsNullOrWhiteSpace(second))
+            {
+                return false;
+            }
+
+            try
+            {
+                return string.Equals(Normalize(first), Normalize(second), StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is IOException)
+            {
+                return false;
+            }
+
+            static string Normalize(string path)
+                => Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+
+        /// <summary>
+        /// The Downloads and Desktop folders of the current user, and the Desktop folder that all users share
+        /// </summary>
+        private static List<string> GetDownloadAndDesktopDirectories()
+        {
+            var directories = new List<string>
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory),
+            };
+
+            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrEmpty(userProfile))
+            {
+                directories.Add(Path.Combine(userProfile, "Downloads"));
+            }
+
+            try
+            {
+                // The user can have moved Downloads; Windows keeps its location under the id of that folder
+                using var shellFolders = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders");
+                if (shellFolders?.GetValue("{374DE290-123F-4565-9164-39C4925E467B}") is string downloads && !string.IsNullOrWhiteSpace(downloads))
+                {
+                    directories.Add(Environment.ExpandEnvironmentVariables(downloads));
+                }
+            }
+            catch (Exception e) when (e is System.Security.SecurityException || e is UnauthorizedAccessException || e is IOException)
+            {
+                // The default location above is still checked
+            }
+
+            return directories.Where(directory => !string.IsNullOrWhiteSpace(directory)).ToList();
         }
         /// <summary>
 		/// Checks if an EAP-config file exists in the same folder as the executable.

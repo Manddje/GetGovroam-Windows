@@ -57,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Updated NuGet packages (Microsoft.Extensions 10, System.CommandLine 2.0, CommunityToolkit notifications)
 
 ### Fixed
+* A failed connection is no longer always reported as "out of range": when the network is in range, the app says that connecting did not succeed and how to try again. The message names the network instead of the app, and the app waits up to 30 seconds for the connection when the network is in range (geteduroam issues 97 and 102)
+* An expired account is shown as expired, not as valid for a negative number of minutes; the remaining time is no longer too low for accounts that expire within two days (geteduroam issue 32)
+* An `.eap-config` file next to the app is only opened at startup when it is the only one in that folder and the folder is not the Downloads or Desktop folder, and never when the setting `DisableEapConfigFile` is on (geteduroam issue 96)
 * Crash when a user installs the app in a Windows profile in which no app was installed for the user before
 * Crash when the login is refused or cancelled in the browser
 * Crash in the certificate notification when no expiry date is known

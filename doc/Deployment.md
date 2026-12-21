@@ -67,7 +67,7 @@ Settings are registry values. They are read from these keys, the first one that 
 | `ProfileId` | String | Id of the profile to use. Only needed when the organisation has more than one profile; without it the user chooses. |
 | `EmbeddedLogin` | DWORD | `1` = show the login page in a window of the app instead of in the web browser, see [Single sign-on](#3-single-sign-on). |
 | `AutoStart` | DWORD | `1` = show the app at logon to a user who has no network configuration yet. Needs `InstitutionId` and the installation with the `.msi`, see [Single sign-on](#3-single-sign-on). |
-| `DisableEapConfigFile` | DWORD | `1` = the user cannot configure a network from an `.eap-config` file: the menu item is hidden and a file opened with the app is ignored. |
+| `DisableEapConfigFile` | DWORD | `1` = the user cannot configure a network from an `.eap-config` file: the menu item is hidden, and a file opened with the app or lying next to the app is ignored. |
 | `HideRemoveOptions` | DWORD | `1` = the menu does not show *Remove profile*, *Remove root certificates* and *Uninstall*. The options for administrators, like `/cleanup` and `/uninstall`, keep working. |
 | `HelpUrl` | String | The `http(s)` address that *Help* in the menu opens, for example the page of your own helpdesk, instead of the help of getgovroam. |
 | `DisableAutoUpdate` | DWORD | `1` = never check for or install updates. On when set in any of the keys. Not needed for an installation in Program Files. |

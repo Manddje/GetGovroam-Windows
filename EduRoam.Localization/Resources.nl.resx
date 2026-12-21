@@ -276,8 +276,9 @@ De verbinding met {0} is nog niet gelukt, het netwerk is waarschijnlijk buiten b
 Zodra {0} binnen bereik is, zal je systeem verbinding maken.</value>
   </data>
   <data name="ErrorConfiguredButUnableToConnect" xml:space="preserve">
-    <value>Het {0}-netwerk is geïnstalleerd!
-De verbinding met {0} is niet gelukt.</value>
+    <value>Het {0}-netwerk is geïnstalleerd, maar verbinden is niet gelukt, terwijl {0} wel binnen bereik is.
+
+Mogelijk is de aanmelding geweigerd of duurde die te lang. Je kunt het opnieuw proberen door {0} te kiezen in het wifi-menu van Windows.</value>
   </data>
   <data name="ErrorCredentialsAtChar" xml:space="preserve">
     <value>De gebruikersnaam moet precies één keer @ bevatten</value>
@@ -373,6 +374,9 @@ Foutmelding: {0}</value>
   <data name="ChoiceKeyYes" xml:space="preserve">
     <value>j</value>
     <comment>Single button press for "yes" in terminal</comment>
+  </data>
+  <data name="AccountExpired" xml:space="preserve">
+    <value>Het account is verlopen</value>
   </data>
   <data name="LabelAccountValidFor" xml:space="preserve">
     <value>Het account heeft nog</value>

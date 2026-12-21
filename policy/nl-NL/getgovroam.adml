@@ -64,7 +64,7 @@ Hiervoor is de instelling "Organisatie" nodig: zonder die instelling wordt niets
 
 Als deze instelling is uitgeschakeld of niet is geconfigureerd, start de app alleen als de gebruiker die opent. Een pakket dat met de optie --autostart is gebouwd, toont zich altijd, wat deze instelling ook zegt.</string>
       <string id="DisableEapConfigFile">Configuratiebestanden (.eap-config) niet toestaan</string>
-      <string id="DisableEapConfigFile_Explain">Als deze instelling is ingeschakeld, kan de gebruiker geen netwerk inrichten vanuit een configuratiebestand: het menu-item om een .eap-config-bestand te laden is verborgen, en een bestand dat met de app wordt geopend, wordt genegeerd. Het netwerk kan dan alleen via de organisaties in de app worden ingericht.
+      <string id="DisableEapConfigFile_Explain">Als deze instelling is ingeschakeld, kan de gebruiker geen netwerk inrichten vanuit een configuratiebestand: het menu-item om een .eap-config-bestand te laden is verborgen, en een bestand dat met de app wordt geopend of naast de app staat, wordt genegeerd. Het netwerk kan dan alleen via de organisaties in de app worden ingericht.
 
 Als deze instelling is uitgeschakeld of niet is geconfigureerd, kan de gebruiker een configuratiebestand laden.</string>
       <string id="HideRemoveOptions">De menu-items verbergen die de configuratie verwijderen</string>

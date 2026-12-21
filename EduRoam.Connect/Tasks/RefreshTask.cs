@@ -108,7 +108,7 @@ namespace EduRoam.Connect.Tasks
                 var statusTask = new StatusTask();
                 var status = statusTask.GetStatus();
 
-                return $"{Resources.LabelAccountValidFor}: {status.TimeLeft}";
+                return status.ValidityText;
 
             }
 

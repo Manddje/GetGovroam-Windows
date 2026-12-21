@@ -947,6 +947,15 @@ namespace EduRoam.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your account has expired.
+        /// </summary>
+        public static string AccountExpired {
+            get {
+                return ResourceManager.GetString("AccountExpired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account is valid for.
         /// </summary>
         public static string LabelAccountValidFor {

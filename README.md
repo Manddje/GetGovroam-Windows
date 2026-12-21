@@ -127,6 +127,7 @@ The installer itself is described in [doc/MSICreator.md](doc/MSICreator.md).
 ## Command line
 
 The app shows its window when started without arguments, and opens an `.eap-config` file given as its argument.
+A single `.eap-config` file in the folder of the app is opened as well, unless that folder is the Downloads or Desktop folder.
 The other options:
 
 | Option | What it does |

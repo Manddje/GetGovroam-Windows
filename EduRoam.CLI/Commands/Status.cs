@@ -28,7 +28,7 @@ namespace EduRoam.CLI.Commands
                 ConsoleExtension.WriteStatus("* ");
                 ConsoleExtension.WriteStatus($"* {SharedResources.LabelProfile}: {status.ProfileName}");
                 ConsoleExtension.WriteStatus("* ");
-                ConsoleExtension.WriteStatus($"* {SharedResources.LabelAccountValidFor}: {status.TimeLeft}");
+                ConsoleExtension.WriteStatus($"* {status.ValidityText}");
                 ConsoleExtension.WriteStatus("* ");
                 ConsoleExtension.WriteStatus("* ");
                 ConsoleExtension.WriteStatus($"* {SharedResources.LabelHelp}: {Resources.HelpUrl}");
