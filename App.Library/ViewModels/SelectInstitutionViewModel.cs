@@ -126,7 +126,7 @@ namespace App.Library.ViewModels
                     this.Owner.State.SelectedIdentityProvider = await InstitutesTask.GetProfileFromUrlAsync(this.searchText);
                 } catch (EduroamAppUserException ex)
                 {
-                    this.Owner.SetActiveContent(new ConfirmViewModel(this.Owner, string.Format("{0}{1}", ex.UserFacingMessage, string.IsNullOrEmpty(ex.Message) ? "" : $": {ex.Message}"), () => { this.Owner.SetActiveContent(this); }));
+                    await this.Owner.SetActiveContent(new ConfirmViewModel(this.Owner, string.Format("{0}{1}", ex.UserFacingMessage, string.IsNullOrEmpty(ex.Message) ? "" : $": {ex.Message}"), () => { this.Owner.SetActiveContent(this); }));
                     this.Owner.Logger.LogError(string.Format("{0}{1}", ex.UserFacingMessage, string.IsNullOrEmpty(ex.Message) ? "" : $": {ex.Message}"));
                     return;
                 }
@@ -149,7 +149,7 @@ namespace App.Library.ViewModels
             }
             else
             {
-                this.Owner.SetActiveContent(new SelectProfileViewModel(this.Owner));
+                await this.Owner.SetActiveContent(new SelectProfileViewModel(this.Owner));
             }
         }
 

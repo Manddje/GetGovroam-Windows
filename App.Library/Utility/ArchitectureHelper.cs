@@ -62,17 +62,33 @@ public static class ArchitectureHelper
         using var file = File.OpenRead(path);
         var buffer = new byte[8];
         file.Seek(0, SeekOrigin.Begin);
-        file.Read(buffer, 0, 2);
+        if (!TryRead(file, buffer, 2)) return 0;
         if (BitConverter.ToUInt16(buffer, 0) != 0x5A4D) return 0;
         file.Seek(0x3c, SeekOrigin.Begin);
-        file.Read(buffer, 0, 4);
+        if (!TryRead(file, buffer, 4)) return 0;
         var pePointer = BitConverter.ToInt32(buffer, 0);
         file.Seek(pePointer, SeekOrigin.Begin);
-        file.Read(buffer, 0, 8);
+        if (!TryRead(file, buffer, 8)) return 0;
         var signature = BitConverter.ToUInt32(buffer, 0);
         var machineType = BitConverter.ToUInt16(buffer, 4);
 
         return signature == 0x00004550 ? (MachineType)machineType : 0;
+    }
+
+    /// <summary>
+    /// Reads exactly <paramref name="count"/> bytes; a file that ends before that is not an executable
+    /// </summary>
+    private static bool TryRead(Stream stream, byte[] buffer, int count)
+    {
+        var total = 0;
+        while (total < count)
+        {
+            var read = stream.Read(buffer, total, count - total);
+            if (read == 0) return false;
+            total += read;
+        }
+
+        return true;
     }
 
     public static MachineType GetNativeArch()

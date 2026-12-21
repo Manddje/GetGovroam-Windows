@@ -474,8 +474,6 @@ namespace EduRoam.Connect.Identity
 
                 throw new EduroamAppUserException(e.Message, "Error occurred while retrieving LetsWifi profile");
             }
-
-            return new();
         }
 
         /// <summary>

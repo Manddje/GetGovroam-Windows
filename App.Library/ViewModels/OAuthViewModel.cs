@@ -71,12 +71,12 @@ namespace App.Library.ViewModels
 
                     if (eapConfig != null)
                     {
-                        this.Owner.SetActiveContent(new CertificateViewModel(this.Owner, eapConfig));
+                        await this.Owner.SetActiveContent(new CertificateViewModel(this.Owner, eapConfig));
                     }
                     else if (failure != null)
                     {
                         // Tell why, then return to the page before this one (this page is one step back from the message)
-                        this.Owner.SetActiveContent(new ConfirmViewModel(this.Owner, failure, () =>
+                        await this.Owner.SetActiveContent(new ConfirmViewModel(this.Owner, failure, () =>
                         {
                             this.Owner.SetPreviousActiveContent();
                             this.Owner.SetPreviousActiveContent();

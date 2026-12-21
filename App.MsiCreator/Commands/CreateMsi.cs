@@ -72,6 +72,9 @@ namespace App.MsiCreator.Commands
                 // which Windows redirects to "Program Files (x86)" instead.
                 Platform = platform,
 
+                // Windows Installer 5.0 is the lowest version that knows ARM64, WiX warns and raises a lower value itself
+                InstallerVersion = platform == Platform.arm64 ? 500 : 200,
+
                 // Install for all users, so it can be deployed from the system context (Intune, GPO)
                 InstallScope = InstallScope.perMachine,
 
