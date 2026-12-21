@@ -875,7 +875,7 @@ namespace EduRoam.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The profile you have selected is not supported by this application. No supported authentification method was found..
+        ///   Looks up a localized string similar to The profile you have selected is not supported by this application. No supported authentication method was found..
         /// </summary>
         public static string ErrorUnsupportedProfile {
             get {
@@ -1687,7 +1687,7 @@ namespace EduRoam.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to No supported authentification method was found..
+        ///   Looks up a localized string similar to No supported authentication method was found..
         /// </summary>
         public static string WarningNoSupportedAuthenticationMethod {
             get {
@@ -1917,6 +1917,105 @@ namespace EduRoam.Localization {
         public static string AppCommandLineHelpFlagsAutoStart {
             get {
                 return ResourceManager.GetString("AppCommandLineHelpFlagsAutoStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install the listed certificates so Windows can verify the Wi-Fi server before connecting..
+        /// </summary>
+        public static string EnrollmentCertificatesPurpose {
+            get {
+                return ResourceManager.GetString("EnrollmentCertificatesPurpose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Certificates for {0}.
+        /// </summary>
+        public static string EnrollmentCertificatesTitle {
+            get {
+                return ResourceManager.GetString("EnrollmentCertificatesTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select another profile. Currently selected: {0}.
+        /// </summary>
+        public static string EnrollmentChangeProfile {
+            get {
+                return ResourceManager.GetString("EnrollmentChangeProfile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install trusted root certificate {0}.
+        /// </summary>
+        public static string EnrollmentInstallRoot {
+            get {
+                return ResourceManager.GetString("EnrollmentInstallRoot", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous, review {0}.
+        /// </summary>
+        public static string EnrollmentPreviousProfile {
+            get {
+                return ResourceManager.GetString("EnrollmentPreviousProfile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trusted root certificate installed: {0}.
+        /// </summary>
+        public static string EnrollmentRootInstalled {
+            get {
+                return ResourceManager.GetString("EnrollmentRootInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Did no browser open? Open it again, or copy the address and paste it in a browser on this computer..
+        /// </summary>
+        public static string OAuthBrowserNotOpened {
+            get {
+                return ResourceManager.GetString("OAuthBrowserNotOpened", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the browser again.
+        /// </summary>
+        public static string OAuthOpenBrowserAgain {
+            get {
+                return ResourceManager.GetString("OAuthOpenBrowserAgain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Copy the login address.
+        /// </summary>
+        public static string OAuthCopyLoginAddress {
+            get {
+                return ResourceManager.GetString("OAuthCopyLoginAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The login address is copied.
+        /// </summary>
+        public static string OAuthLoginAddressCopied {
+            get {
+                return ResourceManager.GetString("OAuthLoginAddressCopied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The browser could not be opened. Copy the login address and paste it in a browser on this computer..
+        /// </summary>
+        public static string OAuthBrowserFailed {
+            get {
+                return ResourceManager.GetString("OAuthBrowserFailed", resourceCulture);
             }
         }
     }

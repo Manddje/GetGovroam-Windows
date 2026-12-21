@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * A release gets a file with the SHA-256 checksums of its files
 * The private key of the client certificate is kept in the TPM when the computer has one that takes the key and signs correctly with it; otherwise it is kept by Windows on disk as before. `/status` (`keyProtection`), the diagnostics file and the log tell where the key is. A user that is already configured gets the key in the TPM with the next renewal
 * CodeQL code scanning and Dependabot updates for the NuGet packages and the GitHub Actions
+* While the user logs in in the webbrowser, the app offers to open the browser again and to copy the login address. A browser that cannot be started no longer ends the login (geteduroam issue 89, after pull request 91)
+* Screen readers: the button of each root certificate names its certificate, the certificate page has a title, the buttons to select another profile tell which one is selected, and the keyboard focus moves to the next step on the profile and certificate pages (after geteduroam pull request 104 by alexmroach)
 
 ### Changed
 * Reading the client certificate no longer leaves a copy of its private key behind in Windows each time; only the certificate that is installed keeps its key. A key in the TPM is removed with its certificate
@@ -57,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Updated NuGet packages (Microsoft.Extensions 10, System.CommandLine 2.0, CommunityToolkit notifications)
 
 ### Fixed
+* Typing errors in an English message and in comments (after geteduroam pull request 44)
 * A failed connection is no longer always reported as "out of range": when the network is in range, the app says that connecting did not succeed and how to try again. The message names the network instead of the app, and the app waits up to 30 seconds for the connection when the network is in range (geteduroam issues 97 and 102)
 * An expired account is shown as expired, not as valid for a negative number of minutes; the remaining time is no longer too low for accounts that expire within two days (geteduroam issue 32)
 * An `.eap-config` file next to the app is only opened at startup when it is the only one in that folder and the folder is not the Downloads or Desktop folder, and never when the setting `DisableEapConfigFile` is on (geteduroam issue 96)

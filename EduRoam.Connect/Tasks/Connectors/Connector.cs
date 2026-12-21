@@ -53,7 +53,7 @@ namespace EduRoam.Connect.Tasks.Connectors
             if (!EduRoamNetwork.IsEapConfigSupported(eapConfig))
             {
                 ConsoleExtension.WriteError(
-                    "The profile you have selected is not supported by this application.\nNo supported authentification method was found.");
+                    "The profile you have selected is not supported by this application.\nNo supported authentication method was found.");
                 return false;
             }
             return true;

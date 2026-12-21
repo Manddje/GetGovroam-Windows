@@ -759,4 +759,37 @@ Foutmelding: {0}</value>
   <data name="AppCommandLineHelpFlagsAutoStart" xml:space="preserve">
     <value>/autostart  Hetzelfde, maar alleen als de beheerder de instelling AutoStart heeft aangezet. De installer voert dit uit bij het aanmelden</value>
   </data>
+  <data name="EnrollmentCertificatesPurpose" xml:space="preserve">
+    <value>Installeer de onderstaande certificaten, zodat Windows de wifi-server kan controleren voordat er verbinding wordt gemaakt.</value>
+  </data>
+  <data name="EnrollmentCertificatesTitle" xml:space="preserve">
+    <value>Certificaten voor {0}</value>
+  </data>
+  <data name="EnrollmentChangeProfile" xml:space="preserve">
+    <value>Ander profiel kiezen. Nu gekozen: {0}</value>
+  </data>
+  <data name="EnrollmentInstallRoot" xml:space="preserve">
+    <value>Vertrouwd rootcertificaat {0} installeren</value>
+  </data>
+  <data name="EnrollmentPreviousProfile" xml:space="preserve">
+    <value>Vorige, terug naar {0}</value>
+  </data>
+  <data name="EnrollmentRootInstalled" xml:space="preserve">
+    <value>Vertrouwd rootcertificaat geïnstalleerd: {0}</value>
+  </data>
+  <data name="OAuthBrowserNotOpened" xml:space="preserve">
+    <value>Is er geen browser geopend? Open hem opnieuw, of kopieer het adres en plak het in een browser op deze computer.</value>
+  </data>
+  <data name="OAuthOpenBrowserAgain" xml:space="preserve">
+    <value>Browser opnieuw openen</value>
+  </data>
+  <data name="OAuthCopyLoginAddress" xml:space="preserve">
+    <value>Inlogadres kopiëren</value>
+  </data>
+  <data name="OAuthLoginAddressCopied" xml:space="preserve">
+    <value>Het inlogadres is gekopieerd</value>
+  </data>
+  <data name="OAuthBrowserFailed" xml:space="preserve">
+    <value>De browser kon niet worden geopend. Kopieer het inlogadres en plak het in een browser op deze computer.</value>
+  </data>
 </root>

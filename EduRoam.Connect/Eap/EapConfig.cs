@@ -60,7 +60,7 @@ namespace EduRoam.Connect.Eap
             // Outdated: https://tools.ietf.org/id/draft-winter-opsawg-eap-metadata-00.html
 
             // TODO: validate the file first. use schema?
-            // TODO: add a test on this function using fuzzing accoring to schema
+            // TODO: add a test on this function using fuzzing according to schema
 
             static Func<XElement, bool> nameIs(string name) => // shorthand lambda
                 element => element.Name.LocalName == name;
@@ -254,7 +254,7 @@ namespace EduRoam.Connect.Eap
         /// Refer to frmSummary.InstallEapConfig to see how to use it (TODO: actually explain when finalized)
         /// </summary>
         /// <param name="eapConfig">EapConfig object</param>
-        /// <returns>Enumeration of EapAuthMethodInstaller intances for each supported authentification method in eapConfig</returns>
+        /// <returns>Enumeration of EapAuthMethodInstaller instances for each supported authentication method in eapConfig</returns>
         public IEnumerable<AuthenticationMethod> SupportedAuthenticationMethods
         {
             get => this.AuthenticationMethods.Where(EduRoamNetwork.IsAuthMethodSupported);

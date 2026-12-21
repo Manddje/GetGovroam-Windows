@@ -53,6 +53,7 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 IsEnabled="{Binding Owner.SelfTestSuccess}"
+                AutomationProperties.Name="{Binding SelectOtherAccessibleName}"
                 Command="{Binding SelectOtherInstitutionCommand}">  
                 <Button.Style>
                     <Style TargetType="{x:Type Button}" BasedOn="{StaticResource BlueButtonStyle}">

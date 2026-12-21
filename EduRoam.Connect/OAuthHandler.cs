@@ -123,13 +123,27 @@ namespace EduRoam.Connect
                         userFacingMessage: SharedResources.ErrorAuthorizationNotStarted);
 
                 // opens authentication URI in default browser
-                using (Process.Start(new ProcessStartInfo()
+                var authUri = this.oauth.CreateAuthUri();
+                var browserOpened = true;
+                try
                 {
-                    FileName = this.oauth.CreateAuthUri().ToString(),
-                    UseShellExecute = true,
-                })) { }
+                    using (Process.Start(new ProcessStartInfo()
+                    {
+                        FileName = authUri.ToString(),
+                        UseShellExecute = true,
+                    })) { }
+                }
+                catch (System.ComponentModel.Win32Exception e)
+                {
+                    // Keep waiting: the user can still open the address, the application offers to copy it
+                    ConnectLog.Logger.LogWarning("The webbrowser could not be opened for the login: {Message}", e.Message.Trim());
+                    browserOpened = false;
+                }
+
+                BrowserLogin.Started(authUri, browserOpened);
 
                 var (authorizationCode, codeVerifier) = await this.WaitForAuthorizationAsync(listener, cancellation.Token).ConfigureAwait(false);
+                BrowserLogin.Ended();
                 if (authorizationCode == null || codeVerifier == null)
                 {
                     // cancelled or timed out
@@ -147,6 +161,7 @@ namespace EduRoam.Connect
             }
             finally
             {
+                BrowserLogin.Ended();
                 cancelRegistration?.Unregister(null);
                 this.MainThread?.Set();
             }

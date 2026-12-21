@@ -2,6 +2,7 @@
 
 using EduRoam.Connect;
 using EduRoam.Connect.Tasks;
+using EduRoam.Localization;
 
 namespace App.Library.ViewModels
 {
@@ -21,6 +22,12 @@ namespace App.Library.ViewModels
 
         public bool IsInstalled => this.CertificateInstaller.IsInstalled;
 
+        /// <summary>
+        /// What a screen reader calls the button: every certificate has the same button, so it names the certificate
+        /// </summary>
+        public string AccessibleName => string.Format(
+            this.IsInstalled ? Resources.EnrollmentRootInstalled : Resources.EnrollmentInstallRoot, this.Text);
+
         private bool CanInstall()
         {
             return true;
@@ -32,6 +39,7 @@ namespace App.Library.ViewModels
             configurator.ConfigureCertificate(this.CertificateInstaller);
 
             this.CallPropertyChanged(nameof(this.IsInstalled));
+            this.CallPropertyChanged(nameof(this.AccessibleName));
         }
     }
 }
