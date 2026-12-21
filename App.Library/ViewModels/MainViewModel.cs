@@ -69,8 +69,9 @@ namespace App.Library.ViewModels
 
             this.Logger.LogInformation($"{this.AppTitle}, version: {this.AppVersion}, run as admin: {StatusTask.RunAsAdministrator}");
 
+            // A file next to the executable is not loaded either when the administrator turned .eap-config files off
             var eapConfigFile = string.IsNullOrEmpty(Settings.Settings.EapConfigFileLocation)
-                ? EapConfigTask.GetBundledEapConfigFile()
+                ? (Policy.DisableEapConfigFile ? null : EapConfigTask.GetBundledEapConfigFile())
                 : Settings.Settings.EapConfigFileLocation
                 ;
             if (!string.IsNullOrEmpty(eapConfigFile))

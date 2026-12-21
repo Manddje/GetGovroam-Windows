@@ -64,7 +64,7 @@ This needs the setting "Organisation": without it nothing is shown. It works for
 
 When this setting is disabled or not configured, the app only starts when the user opens it. A package that was built with the option --autostart always shows itself, whatever this setting says.</string>
       <string id="DisableEapConfigFile">Do not allow configuration files (.eap-config)</string>
-      <string id="DisableEapConfigFile_Explain">When this setting is enabled, the user cannot configure a network from a configuration file: the menu item "Load .eap-config file" is hidden, and a file that is opened with the app is ignored. The network can then only be configured through the organisations in the app.
+      <string id="DisableEapConfigFile_Explain">When this setting is enabled, the user cannot configure a network from a configuration file: the menu item "Load .eap-config file" is hidden, and a file that is opened with the app, or that lies next to the app, is ignored. The network can then only be configured through the organisations in the app.
 
 When this setting is disabled or not configured, the user can load a configuration file.</string>
       <string id="HideRemoveOptions">Hide the menu items that remove the configuration</string>

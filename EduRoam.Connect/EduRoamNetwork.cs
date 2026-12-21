@@ -317,7 +317,20 @@ namespace EduRoam.Connect
             }
         }
 
-        public async Task<bool> TryToConnect()
+        /// <summary>
+        /// How long Windows gets to connect while the network is in range.
+        /// Roaming authentication goes through the home organisation's server and can take longer than a few seconds.
+        /// </summary>
+        public static readonly TimeSpan ConnectTimeoutInRange = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// How long Windows gets to connect when no configured network was seen;
+        /// short, because the attempt will most likely fail and the user is waiting for it.
+        /// </summary>
+        public static readonly TimeSpan ConnectTimeoutOutOfRange = TimeSpan.FromSeconds(8);
+
+        /// <param name="timeout">How long Windows gets to connect before the attempt counts as failed</param>
+        public async Task<bool> TryToConnect(TimeSpan timeout)
         {
             try
             {
@@ -325,14 +338,14 @@ namespace EduRoam.Connect
                     interfaceId: this.InterfaceId,
                     profileName: this.ProfileName,
                     bssType: BssType.Infrastructure,
-                    timeout: TimeSpan.FromSeconds(8)
+                    timeout: timeout
                 );
 
                 ConnectLog.Logger.LogInformation(
                     connected
                         ? "Connected with profile {Profile} on interface {Interface}"
-                        : "No connection with profile {Profile} on interface {Interface} within 8 seconds (out of range, or the login was refused)",
-                    this.ProfileName, this.InterfaceId);
+                        : "No connection with profile {Profile} on interface {Interface} within {Seconds} seconds (out of range, or the login was refused)",
+                    this.ProfileName, this.InterfaceId, (int)timeout.TotalSeconds);
 
                 return connected;
             }
@@ -482,6 +495,35 @@ namespace EduRoam.Connect
             return NativeWifi.EnumerateProfiles()
                 .Select(ppack => (ppack, network: (AvailableNetworkPack?)null))
                 .ToList();
+        }
+
+        /// <summary>
+        /// Checks if any network profile configured by this application is currently in range.
+        /// </summary>
+        /// <returns>True if at least one configured SSID profile is visible on its interface</returns>
+        public static bool IsAnyConfiguredNetworkInRange()
+        {
+            if (!IsWlanServiceApiAvailable()) // NativeWifi.EnumerateAvailableNetworks will throw
+            {
+                return false;
+            }
+
+            try
+            {
+                var configuredProfiles = RegistryStore.Instance.ConfiguredWLANProfiles;
+
+                return NativeWifi.EnumerateAvailableNetworks()
+                    .Where(network => !string.IsNullOrEmpty(network.ProfileName))
+                    .Any(network => configuredProfiles.Any(profile =>
+                        profile.InterfaceId == network.Interface.Id
+                        && profile.ProfileName == network.ProfileName));
+            }
+            catch (Exception e)
+            {
+                // Only used to choose a message and how long to wait, so never fail because of it
+                ConnectLog.Logger.LogDebug(e, "Cannot tell whether a configured network is in range, assuming it is not");
+                return false;
+            }
         }
 
         /// <summary>

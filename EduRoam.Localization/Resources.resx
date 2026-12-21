@@ -275,9 +275,9 @@ Could not connect because EAP config could not be found</value>
 However, we're currently unable to connect to {0}, the network is out of range. Once in range, your system will connect to {0}.</value>
   </data>
   <data name="ErrorConfiguredButUnableToConnect" xml:space="preserve">
-    <value>Everything is set up correctly!
+    <value>The {0} network is set up, but connecting did not succeed, even though {0} is in range.
 
-However, we're currently unable to connect to {0}, even though it's in range. You can still connect by manually selecting it in your Windows settings.</value>
+The login may have been refused, or it took too long. You can try again by selecting {0} in the Windows Wi-Fi menu.</value>
   </data>
   <data name="ErrorCredentialsAtChar" xml:space="preserve">
     <value>Username must contain @ exactly once</value>
@@ -373,6 +373,9 @@ Exception: {0}</value>
   <data name="ChoiceKeyYes" xml:space="preserve">
     <value>y</value>
     <comment>Single button press for "yes" in terminal</comment>
+  </data>
+  <data name="AccountExpired" xml:space="preserve">
+    <value>Your account has expired</value>
   </data>
   <data name="LabelAccountValidFor" xml:space="preserve">
     <value>Your account is valid for</value>

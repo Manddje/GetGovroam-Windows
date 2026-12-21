@@ -34,6 +34,13 @@
                            FontWeight="SemiBold" />
             </StackPanel>
 
+            <TextBlock Text="{x:Static lang:Resources.AccountExpired}"
+                       Margin="24,0,24,24"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"
+                       FontWeight="SemiBold"
+                       Visibility="{Binding ShowExpired, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
             <TextBlock Text="{Binding NeedsLoginText}"
                        b:LiveRegion.Announce="True"
                        Margin="24,0,24,24"

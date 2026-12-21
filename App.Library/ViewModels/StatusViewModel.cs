@@ -51,6 +51,11 @@ namespace App.Library.ViewModels
         public bool ShowTimeLeft => !string.IsNullOrWhiteSpace(this.status.TimeLeft);
 
         /// <summary>
+        /// The account has expired: said in words, in place of the time that is left
+        /// </summary>
+        public bool ShowExpired => this.status.ActiveProfile && this.status.IsExpired;
+
+        /// <summary>
         /// The certificate could not be renewed without the user, logging in again is needed
         /// </summary>
         public bool NeedsLogin => this.status.ActiveProfile && EduRoam.Connect.Store.RegistryStore.Instance.RefreshState.NeedsLogin;
@@ -90,6 +95,7 @@ namespace App.Library.ViewModels
             if (await this.Owner.RefreshAsync())
             {
                 CallPropertyChanged(nameof(ShowTimeLeft));
+                CallPropertyChanged(nameof(ShowExpired));
                 CallPropertyChanged(nameof(TimeLeft));
                 CallPropertyChanged(nameof(ShowRepairButton));
                 CallPropertyChanged(nameof(ShowRenewButton));
