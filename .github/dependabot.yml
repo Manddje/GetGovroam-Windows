@@ -1,10 +1,10 @@
 # Keeps the packages of the solution and the actions of the workflows up to date:
-# once a week one pull request per group, against develop
+# once a week one pull request per group, against main
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
-    target-branch: develop
+    target-branch: main
     schedule:
       interval: weekly
       day: monday
@@ -24,7 +24,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
-    target-branch: develop
+    target-branch: main
     schedule:
       interval: weekly
       day: monday

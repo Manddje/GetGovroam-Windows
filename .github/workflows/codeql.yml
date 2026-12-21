@@ -3,9 +3,9 @@ name: CodeQL
 # Looks for security problems in the code. The results are under Security > Code scanning.
 on:
   push:
-    branches: [develop]
+    branches: [main]
   pull_request:
-    branches: [develop]
+    branches: [main]
   schedule:
     # Also without changes, for what newer versions of the queries find
     - cron: '25 4 * * 1'
