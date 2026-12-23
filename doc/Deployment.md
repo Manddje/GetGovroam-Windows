@@ -318,6 +318,30 @@ The line of the detection script is in the column *Pre-remediation detection out
 The exit code of `/refresh` can be used in your own scripts: 0 when the certificate is renewed or there was nothing to do,
 13 when the user has to log in again, 20 when the server could not be reached.
 
+### Installing the latest release with Intune
+
+The folder [intune](../intune), and `getgovroam-intune.zip` of a release, have two more scripts for a second remediation.
+It installs the latest release from GitHub, so you do not have to deploy a new package for every version:
+
+| Script | What it does |
+| --- | --- |
+| `Detect-AppVersion.ps1` | Compares the app in Program Files with the latest release on GitHub and writes one line, for example `getgovroam 4.2.9 is installed, the latest release is 4.3.0`. Exit code 1 when the app is older or not installed, otherwise 0 |
+| `Install-LatestVersion.ps1` | Downloads the `.msi` of the latest release for the processor of the computer (x64 or ARM64), checks it against the checksums of the release and installs it without showing anything |
+
+1. Create a remediation with both scripts.
+2. *Run this script using the logged-on credentials*: **No**, installing needs the system account. *Run script in 64-bit PowerShell*: **Yes**.
+3. Assign it to a group with a schedule, or run it for one device: open the device in Intune and choose *Run remediation* in the menu (**...**).
+
+* The computer needs to reach `https://github.com` and `https://release-assets.githubusercontent.com`.
+  Without internet the detection script reports that and ends with exit code 0.
+* To only update computers that have the app, and not install it on the others, set `$installWhenMissing` to `$false`
+  at the top of the detection script.
+* A `.msi` with a signature that is not valid is never installed. Set `$requireSignature` to `$true` at the top of
+  the remediation script to also refuse a `.msi` that is not signed.
+* The log of the installer is in `C:\Windows\Temp\getgovroam-install.log`.
+* When the app is also deployed as a Win32 app with a detection rule on the version, a newer version satisfies that rule.
+* `Install-LatestVersion.ps1` can also be run by hand, in a PowerShell that is started as administrator.
+
 ## 8. Troubleshooting
 
 ### Diagnostics file
