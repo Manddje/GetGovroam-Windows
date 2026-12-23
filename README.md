@@ -38,7 +38,7 @@ Every [release](../../releases) has these files, here for version 4.2.7:
 | `getgovroam-4.2.7.msi` | Installer for all users of a computer, for managed deployment |
 | `getgovroam-4.2.7.intunewin` | The same installer, packaged as a Windows app (Win32) for Intune |
 | `getgovroam-4.2.7-admx.zip` | Administrative templates (ADMX) for Group Policy and Intune, in English and Dutch |
-| `getgovroam-4.2.7-intune.zip` | Detection and remediation script for Intune Remediations, to monitor the network per user |
+| `getgovroam-4.2.7-intune.zip` | Detection and remediation scripts for Intune Remediations, to monitor the network per user and to install the latest release |
 | `getgovroam-4.2.7-SHA256SUMS.txt` | The SHA-256 checksum of every file of the release, to check a download: `Get-FileHash getgovroam-4.2.7.msi` in PowerShell has to give the same value |
 
 The files above are for x64. The files for Windows on ARM have `-arm64` in their name: `getgovroam-4.2.7-arm64.exe`,
@@ -169,7 +169,7 @@ See [chapter 8 of doc/Deployment.md](doc/Deployment.md#8-troubleshooting) for wh
 | `EduRoam.Connect` | The logic that talks to the discovery and the login, and that parses the profiles and configures them in Windows |
 | `EduRoam.Localization` | The texts of the apps in all languages |
 | `policy` | The administrative templates (`.admx`, and `.adml` in `en-US` and `nl-NL`) of both apps |
-| `intune` | The detection and the remediation script for Intune Remediations |
+| `intune` | The detection and remediation scripts for Intune Remediations: to monitor the network per user, and to install the latest release |
 | `build` | The scripts that sign (`Sign.ps1`), that create the installer (`New-Installer.ps1`) and the Intune package (`New-IntunePackage.ps1`), and that take screenshots of the app (`Get-Screenshots.ps1`) |
 | `test` | The unit tests (`EduRoam.Connect.Tests`) and `.eap-config` files to test with, see [test/Readme.md](test/Readme.md) |
 | `doc` | The documentation and the program flow |
