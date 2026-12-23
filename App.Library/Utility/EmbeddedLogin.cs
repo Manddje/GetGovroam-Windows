@@ -34,7 +34,7 @@ namespace App.Library.Utility
         public static Task<Uri?> AuthorizeAsync(Uri authorizationUri, Uri redirectUri, CancellationToken cancellationToken)
         {
             var application = Application.Current;
-            if (application?.MainWindow == null)
+            if (application == null)
             {
                 throw new NotSupportedException("There is no window to show the login in");
             }
@@ -62,7 +62,9 @@ namespace App.Library.Utility
 
         private static async Task<Uri?> ShowAsync(Uri authorizationUri, Uri redirectUri, CancellationToken cancellationToken)
         {
-            var owner = Application.Current.MainWindow;
+            // The main window belongs to the thread of the user interface, so it is only asked for here
+            var owner = Application.Current?.MainWindow
+                ?? throw new NotSupportedException("There is no window to show the login in");
             var answer = new TaskCompletionSource<Uri?>();
             var webView = new WebView2();
             var window = new Window
