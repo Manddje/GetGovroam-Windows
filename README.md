@@ -38,7 +38,7 @@ Every [release](../../releases) has these files, here for version 4.2.7:
 | `getgovroam-4.2.7.msi` | Installer for all users of a computer, for managed deployment |
 | `getgovroam-4.2.7.intunewin` | The same installer, packaged as a Windows app (Win32) for Intune |
 | `getgovroam-4.2.7-admx.zip` | Administrative templates (ADMX) for Group Policy and Intune, in English and Dutch |
-| `getgovroam-4.2.7-intune.zip` | Detection and remediation script for Intune Remediations, to monitor the network per user |
+| `getgovroam-4.2.7-intune.zip` | Detection and remediation scripts for Intune Remediations, to monitor the network per user and to install the latest release |
 | `getgovroam-4.2.7-SHA256SUMS.txt` | The SHA-256 checksum of every file of the release, to check a download: `Get-FileHash getgovroam-4.2.7.msi` in PowerShell has to give the same value |
 
 The files above are for x64. The files for Windows on ARM have `-arm64` in their name: `getgovroam-4.2.7-arm64.exe`,

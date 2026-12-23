@@ -332,7 +332,7 @@ It installs the latest release from GitHub, so you do not have to deploy a new p
 2. *Run this script using the logged-on credentials*: **No**, installing needs the system account. *Run script in 64-bit PowerShell*: **Yes**.
 3. Assign it to a group with a schedule, or run it for one device: open the device in Intune and choose *Run remediation* in the menu (**...**).
 
-* The computer needs to reach `https://github.com` and `https://release-assets.githubusercontent.com`.
+* The computer needs to reach `https://github.com` and the server GitHub sends downloads to (`objects.githubusercontent.com` or `release-assets.githubusercontent.com`).
   Without internet the detection script reports that and ends with exit code 0.
 * To only update computers that have the app, and not install it on the others, set `$installWhenMissing` to `$false`
   at the top of the detection script.
